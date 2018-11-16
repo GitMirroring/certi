@@ -164,6 +164,8 @@ Federation::Federation(const string& federation_name,
     my_min_NERx.setZero();
 
     Debug(G, pdGendoc) << "exit Federation::Federation" << endl;
+
+	// Load distance matrix here
 }
 
 Federation::~Federation()
@@ -533,6 +535,8 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
     }
     msg->setDate(time);
 
+	// Sends the null message to all regulators
+	// Modify here to include distance matrix data
     auto resp = respondToAll(std::move(msg), federate_handle);
     responses.insert(end(responses), make_move_iterator(begin(resp)), make_move_iterator(end(resp)));
 

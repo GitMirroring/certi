@@ -1001,6 +1001,8 @@ void TimeManagement::sendNullMessage(FederationTime logical_time)
 
     // Chandy-Misra NMA indicates that NULL message timestamp
     // must be logical time + lookahead
+	
+	// Remove this line for new behavior
     logical_time += _lookahead_courant;
 
     if (logical_time > _lastNullMessageDate) {

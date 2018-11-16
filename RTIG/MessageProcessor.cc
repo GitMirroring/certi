@@ -446,6 +446,7 @@ Responses MessageProcessor::process(MessageEvent<NM_Set_Time_Constrained>&& requ
     return responses;
 }
 
+ // See updateRegulator
 Responses MessageProcessor::process(MessageEvent<NM_Message_Null>&& request, bool anonymous)
 {
     my_auditServer.setLevel(AuditLine::Level(0));
