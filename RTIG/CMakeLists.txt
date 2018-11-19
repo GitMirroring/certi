@@ -28,6 +28,7 @@ endif(MSVC)
 set(rtig_SRCS
   Federate.cc Federate.hh
   Federation.cc Federation_fom.cc Federation.hh
+  DistanceMatrix.cc DistanceMatrix.hh
   FederationsList.cc FederationsList.hh
   main.cc
   
