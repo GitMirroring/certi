@@ -293,6 +293,8 @@ std::pair<FederateHandle, Responses> Federation::add(const string& federate_name
 
     openFomModules(additional_fom_modules);
 
+	// Identify federate and add information to the graph 
+
     Debug(D, pdInit) << "Federate " << federate_handle << " joined Federation " << my_handle << endl;
 
     // Send, to the newly added federate, a Null message from each regulating
