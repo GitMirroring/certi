@@ -61,6 +61,7 @@ class RootObject;
 class SecurityServer;
 class SocketServer;
 class SocketTCP;
+class DistanceMatrix;
 
 namespace rtig {
 class Mom;
