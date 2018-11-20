@@ -45,6 +45,9 @@
 
 #include "Federate.hh"
 #include "Mom.hh"
+#ifdef CERTI_USE_DISTANCE_MATRIX
+#include "DistanceMatrix.hh"
+#endif
 
 #ifdef FEDERATION_USES_MULTICAST
 #include "SocketMC.hh"
@@ -61,7 +64,6 @@ class RootObject;
 class SecurityServer;
 class SocketServer;
 class SocketTCP;
-class DistanceMatrix;
 
 namespace rtig {
 class Mom;
@@ -503,6 +505,10 @@ private:
     std::string my_mim_module;
 
     bool my_auto_provide{false};
+
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	DistanceMatrix matrix;
+#endif
 
 #ifdef FEDERATION_USES_MULTICAST
     SocketMC* MCLink;

@@ -176,6 +176,13 @@ IF(CERTI_USE_NULL_PRIME_MESSAGE_PROTOCOL)
     add_definitions(-DCERTI_USE_NULL_PRIME_MESSAGE_PROTOCOL)
 ENDIF(CERTI_USE_NULL_PRIME_MESSAGE_PROTOCOL)
 
+# Use the Distance Matrix for NULL MESSAGE protocol
+option(CERTI_USE_DISTANCE_MATRIX
+	"The distance matrix is an enhancement of the NULL MESSAGE protocol that exploits topological information" OFF)
+IF(CERTI_USE_DISTANCE_MATRIX)
+	add_definitions(-DCERTI_USE_DISTANCE_MATRIX)
+ENDIF(CERTI_USE_DISTANCE_MATRIX)
+
 # The CERTI Realtime extensions
 option(CERTI_REALTIME_EXTENSIONS
          "CERTI proposed realtime extension to HLA API" OFF)

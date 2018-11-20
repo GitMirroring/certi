@@ -1003,8 +1003,9 @@ void TimeManagement::sendNullMessage(FederationTime logical_time)
     // must be logical time + lookahead
 	
 	// Remove this line for new behavior
+#ifndef CERTI_USE_DISTANCE_MATRIX
     logical_time += _lookahead_courant;
-
+#endif
     if (logical_time > _lastNullMessageDate) {
         msg.setFederation(fm->getFederationHandle().get());
         msg.setFederate(fm->getFederateHandle());

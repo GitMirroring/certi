@@ -118,7 +118,12 @@ Federation::Federation(const string& federation_name,
                        const RtiVersion rti_version,
                        const int verboseLevel)
 #endif
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	: my_handle(federation_handle), my_name(federation_name), my_rti_version{rti_version}, 
+		matrix(federation_name)
+#else
     : my_handle(federation_handle), my_name(federation_name), my_rti_version{rti_version}
+#endif
 {
 #ifdef FEDERATION_USES_MULTICAST // -----------------
     // Initialize Multicast
@@ -165,7 +170,6 @@ Federation::Federation(const string& federation_name,
 
     Debug(G, pdGendoc) << "exit Federation::Federation" << endl;
 
-	// Load distance matrix here
 }
 
 Federation::~Federation()
@@ -373,6 +377,9 @@ std::pair<FederateHandle, Responses> Federation::add(const string& federate_name
         auto resp4 = my_mom->updateCurrentFDD();
         responses.insert(end(responses), make_move_iterator(begin(resp4)), make_move_iterator(end(resp4)));
     }
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	matrix.addFederate(federate_handle, federate_name);
+#endif
 
     return {federate_handle, std::move(responses)};
 }
@@ -527,6 +534,9 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
         my_regulators.update(federate_handle, time);
     }
 
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	// TODO Build this section.
+#else
     auto msg = make_unique<NM_Message_Null>();
     msg->setFederation(my_handle.get());
     if (anonymous) {
@@ -544,7 +554,7 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 
     Debug(DNULL, pdDebug) << "Send NULL MSG (Federate=" << federate_handle << ", Time = " << time.getTime()
                           << ")" << std::endl;
-
+#endif
     return responses;
 }
 
@@ -2207,6 +2217,8 @@ Responses Federation::respondToAll(std::unique_ptr<NetworkMessage> message, cons
 
     return responses;
 }
+
+// Responses Federation::respondToSomeCustomResponses(
 
 Responses Federation::respondToSome(std::unique_ptr<NetworkMessage> message,
                                     const std::vector<FederateHandle>& recipients)
