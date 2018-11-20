@@ -33,6 +33,8 @@
 using std::string;
 using std::vector;
 using std::map;
+using std::cout;
+using std::endl;
 
 namespace certi {
 	namespace rtig {
@@ -45,37 +47,43 @@ namespace certi {
 				exit(1);
 			string stringBuffer;
 			std::getline(graphFile, stringBuffer);
-
 			// Reserve memspace for the matrix
 			initializeMatrix(std::stoi(stringBuffer));
 
+
 			// Slicing by semicolons
-			for (int i = 0; i < matrixSize; i++)
+			std::getline(graphFile, stringBuffer);
+			std::stringstream ss(stringBuffer);
+
+			int i = 0;
+			while(std::getline(ss, stringBuffer, ';'))
 			{
-				std::getline(graphFile, stringBuffer, ';');
-				indexMap[stringBuffer] = i;
+				indexMap[stringBuffer] = i++;
 			}
-			
+
 			// Then slicing by spaces
 			for (int i = 0; i < matrixSize; i++)
 			{
-				for (int j = 0; i < matrixSize; j++)
+				std::getline(graphFile, stringBuffer);
+				std::stringstream ss(stringBuffer);
+				for (int j = 0; j < matrixSize; j++)
 				{
-					std::getline(graphFile, stringBuffer, ' ');
+					std::getline(ss, stringBuffer, ' ');
 					cell* tmp = new cell();
 					tmp->distance = std::stoi(stringBuffer);
 					matrix[i][j] = tmp;
 				}
 			}
+
+			graphFile.close();
 		}
 
 		void DistanceMatrix::addFederate(FederateHandle federateHandle,
-										string federateName)
+				string federateName)
 		{
 			// Identify where the federate should be placed
 			int index = indexMap.find(federateName)->second;
-
-			for(unsigned long i = 0; i < sizeof(matrix); i++)
+			for(int i = 0; i < matrixSize; i++)
 			{
 				cell* tmp = matrix[i][index];
 				tmp->federateHandle = federateHandle;
@@ -85,11 +93,31 @@ namespace certi {
 
 		void DistanceMatrix::initializeMatrix(int size)
 		{
-			this->matrixSize = size;
+			matrixSize = size;
 
 			matrix = new cell**[size];
 			for (int i = 0; i < size; ++i)
+			{
 				matrix[i] = new cell*[size];
+			}
+		}
+
+		void DistanceMatrix::displayMatrix()
+		{
+			for (int i = 0; i < matrixSize; i++)
+			{
+				for (int j = 0; j < matrixSize; j++)
+				{
+					cout << matrix[i][j]->distance;
+					cout << '/';
+					cout << matrix[i][j]->federateHandle;
+					cout << '/';
+					if (!matrix[i][j]->federateName.empty())
+						cout << matrix[i][j]->federateName;
+					cout << '\t';
+				}
+				cout << endl;
+			}
 		}
 	}
 }

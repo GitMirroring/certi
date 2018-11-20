@@ -21,7 +21,7 @@
 // ----------------------------------------------------------------------------
 
 #ifndef _CERTI_RTIG_DISTANCEMATRIX_HH
-
+#define _CERTI_RTIG_DISTANCEMATRIX_HH
 #include <fstream>
 #include <vector>
 #include <string>
@@ -84,11 +84,10 @@ namespace certi {
 
 				DistanceMatrix(std::string federationName);
 
-				~DistanceMatrix();
-
 				void addFederate(FederateHandle federateHandle, 
 								 std::string federateName); 
 
+				void displayMatrix();
 			private:
 				
 				int matrixSize;
@@ -100,6 +99,7 @@ namespace certi {
 				std::map<std::string, int> indexMap;
 
 				void initializeMatrix(int size);
+
 
 		};
 	}
