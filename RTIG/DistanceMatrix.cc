@@ -78,6 +78,20 @@ namespace certi {
 			graphFile.close();
 		}
 
+		DistanceMatrix::~DistanceMatrix()
+		{
+			for (int i = 0; i < matrixSize; i++)
+			{
+				for (int j = 0; j < matrixSize; j++)
+					delete matrix[i][j];
+
+				delete[] matrix[i];
+			}
+
+			delete[] matrix;
+		}
+
+
 		void DistanceMatrix::addFederate(FederateHandle federateHandle,
 				string federateName)
 		{

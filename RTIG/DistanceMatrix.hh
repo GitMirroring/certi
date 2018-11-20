@@ -84,6 +84,8 @@ namespace certi {
 
 				DistanceMatrix(std::string federationName);
 
+				~DistanceMatrix();
+
 				void addFederate(FederateHandle federateHandle, 
 								 std::string federateName); 
 
