@@ -30,6 +30,8 @@
 #include <unordered_map>
 #include <memory>
 
+#include <libCERTI/PrettyDebug.hh>
+
 #include "Federate.hh"
 
 namespace certi {

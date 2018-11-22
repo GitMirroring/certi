@@ -33,11 +33,13 @@
 using std::string;
 using std::vector;
 using std::map;
-using std::cout;
 using std::endl;
 
 namespace certi {
 	namespace rtig {
+
+static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
+
 
 		DistanceMatrix::DistanceMatrix(std::string federationName)
 		{
@@ -130,15 +132,15 @@ namespace certi {
 			{
 				for (int j = 0; j < matrixSize; j++)
 				{
-					cout << matrix[i][j]->distance;
-					cout << '/';
-					cout << matrix[i][j]->federateHandle;
-					cout << '/';
+					Debug(DNULL, pdDebug) << matrix[i][j]->distance;
+					Debug(DNULL, pdDebug) << '/';
+					Debug(DNULL, pdDebug) << matrix[i][j]->federateHandle;
+					Debug(DNULL, pdDebug) << '/';
 					if (!matrix[i][j]->federateName.empty())
-						cout << matrix[i][j]->federateName;
-					cout << '\t';
+						Debug(DNULL, pdDebug) << matrix[i][j]->federateName;
+					Debug(DNULL, pdDebug) << '\t';
 				}
-				cout << endl;
+				Debug(DNULL, pdDebug) << endl;
 			}
 		}
 	}
