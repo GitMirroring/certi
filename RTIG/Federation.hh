@@ -204,9 +204,19 @@ public:
                            FederationTime time); // includes Time Regulation already enabled.
 
     /// Update the current time of a regulator federate.
+
+	void _updateRegulator(FederateHandle federate_handle,
+							   FederationTime time);
+
     Responses updateRegulator(FederateHandle federate_handle,
                               FederationTime time,
                               bool anonymous);
+
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	Responses updateRegulatorWithDistanceMatrix(FederateHandle federate_handle,
+													   FederationTime time,
+													   bool anonymous);
+#endif
 
     /// includes Time Regulation already disabled.
     Responses removeRegulator(FederateHandle federate_handle);

@@ -513,6 +513,23 @@ Responses Federation::addRegulator(FederateHandle federate_handle, FederationTim
     return responses;
 }
 
+void Federation::_updateRegulator(FederateHandle federate_handle,
+									   FederationTime time)
+{
+	// It may throw FederateNotExecutionMember
+	Federate& federate = getFederate(federate_handle);
+
+	if (!federate.isRegulator()) {
+		Debug(D, pdExcept) << "Federate " << federate_handle << " is not a regulator" << endl;
+		throw RTIinternalError("Time regulation not enabled.");
+	}
+
+	Debug(D, pdDebug) << "Federation " << my_handle << ": Federate " << federate_handle << "'s new time is "
+					  << time.getTime() << endl;
+	my_regulators.update(federate_handle, time);
+
+}
+
 Responses Federation::updateRegulator(FederateHandle federate_handle,
                                       FederationTime time,
                                       bool anonymous)
@@ -521,48 +538,9 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 
     // if it is an anonymous update (from NULL PRIME message), no need to check federate.
     if (!anonymous) {
-        // It may throw FederateNotExecutionMember
-        Federate& federate = getFederate(federate_handle);
-
-        if (!federate.isRegulator()) {
-            Debug(D, pdExcept) << "Federate " << federate_handle << " is not a regulator" << endl;
-            throw RTIinternalError("Time regulation not enabled.");
-        }
-
-        Debug(D, pdDebug) << "Federation " << my_handle << ": Federate " << federate_handle << "'s new time is "
-                          << time.getTime() << endl;
-        my_regulators.update(federate_handle, time);
+		_updateRegulator(federate_handle, time);
     }
 
-#ifdef CERTI_USE_DISTANCE_MATRIX
-	// TODO Build this section.	
-
-	// If this is an anonymous update, we can't use the distance matrix and will use the standard
-	// broadcast
-	if(!anonymous)
-	{
-		std::vector<messageForFederate> messageList;
-		cell** row = matrix.getDistanceForFederate(federate_handle);
-		cell* cell;
-		auto federationHandle = my_handle.get();
-
-		int size = sizeof(row)/sizeof(row[0]);
-		for (int i = 0; i < size; i++)
-		{
-			cell = row[i];
-			if(cell->federateHandle != federate_handle)
-			{
-				auto msg = std::unique_ptr<NM_Message_Null>();
-				msg->setFederation(federationHandle);
-				msg->setDate(time + cell->distance);
-				msg->setFederate(cell->federateHandle);
-
-
-				messageList.push_back(messageForFederate(cell->federateHandle, std::move(msg)));
-			}
-		}
-	}
-#else
     auto msg = make_unique<NM_Message_Null>();
     msg->setFederation(my_handle.get());
     if (anonymous) {
@@ -580,9 +558,53 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 
     Debug(DNULL, pdDebug) << "Send NULL MSG (Federate=" << federate_handle << ", Time = " << time.getTime()
                           << ")" << std::endl;
-#endif
     return responses;
 }
+
+#ifdef CERTI_USE_DISTANCE_MATRIX
+
+Responses Federation::updateRegulatorWithDistanceMatrix(FederateHandle federate_handle,
+													   FederationTime time,
+													   bool anonymous)
+{
+	// Sender is anonymous. We cannot exploit the distance matrix
+	if (anonymous)
+	{
+		 _updateRegulator(federate_handle, time);
+	}
+
+	std::vector<messageForFederate> messageList;
+	cell** row = matrix.getDistanceForFederate(federate_handle);
+	cell* cell;
+	auto federationHandle = my_handle.get();
+
+	int size = sizeof(row)/sizeof(row[0]);
+	for (int i = 0; i < size; i++)
+	{
+		cell = row[i];
+		if(cell->federateHandle != federate_handle)
+		{
+			auto msg = std::unique_ptr<NM_Message_Null>();
+			msg->setFederation(federationHandle);
+			msg->setDate(time + cell->distance);
+			msg->setFederate(cell->federateHandle);
+
+
+			messageList.push_back(messageForFederate(cell->federateHandle, std::move(msg)));
+		}
+	
+	}
+	Responses responses;
+	auto resp = respondToNullMessageWithDistanceMatrix(std::move(messageList));
+	responses.insert(end(responses), make_move_iterator(begin(resp)), make_move_iterator(end(resp)));
+
+    Debug(DNULL, pdDebug) << "Send NULL MSG  from federate Federate " << federate_handle 
+								<< " with distance matrix" << std::endl;
+
+	return responses;		
+}
+
+#endif
 
 Responses Federation::removeRegulator(FederateHandle federate_handle)
 {
