@@ -58,7 +58,7 @@ namespace certi {
 			int i = 0;
 			while(std::getline(ss, stringBuffer, ';'))
 			{
-				indexMap[stringBuffer] = i++;
+				nameToIndex[stringBuffer] = i++;
 			}
 
 			// Then slicing by spaces
@@ -91,12 +91,20 @@ namespace certi {
 			delete[] matrix;
 		}
 
+		cell** DistanceMatrix::getDistanceForFederate(FederateHandle federateHandle)
+		{
+			return matrix[handleToIndex.find(federateHandle)->second];
+		}
+
 
 		void DistanceMatrix::addFederate(FederateHandle federateHandle,
 				string federateName)
 		{
 			// Identify where the federate should be placed
-			int index = indexMap.find(federateName)->second;
+			// Initialize the handle to index conversion to avoid
+			// using strings for search.
+			int index = nameToIndex.find(federateName)->second;
+			handleToIndex[federateHandle] = index;	
 			for(int i = 0; i < matrixSize; i++)
 			{
 				cell* tmp = matrix[i][index];

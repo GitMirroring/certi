@@ -119,8 +119,8 @@ Federation::Federation(const string& federation_name,
                        const int verboseLevel)
 #endif
 #ifdef CERTI_USE_DISTANCE_MATRIX
-	: my_handle(federation_handle), my_name(federation_name), my_rti_version{rti_version}, 
-		matrix(federation_name)
+	: matrix(federation_name), my_handle(federation_handle), my_name(federation_name),
+	my_rti_version{rti_version}
 #else
     : my_handle(federation_handle), my_name(federation_name), my_rti_version{rti_version}
 #endif
@@ -535,7 +535,33 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
     }
 
 #ifdef CERTI_USE_DISTANCE_MATRIX
-	// TODO Build this section.
+	// TODO Build this section.	
+
+	// If this is an anonymous update, we can't use the distance matrix and will use the standard
+	// broadcast
+	if(!anonymous)
+	{
+		std::vector<messageForFederate> messageList;
+		cell** row = matrix.getDistanceForFederate(federate_handle);
+		cell* cell;
+		auto federationHandle = my_handle.get();
+
+		int size = sizeof(row)/sizeof(row[0]);
+		for (int i = 0; i < size; i++)
+		{
+			cell = row[i];
+			if(cell->federateHandle != federate_handle)
+			{
+				auto msg = std::unique_ptr<NM_Message_Null>();
+				msg->setFederation(federationHandle);
+				msg->setDate(time + cell->distance);
+				msg->setFederate(cell->federateHandle);
+
+
+				messageList.push_back(messageForFederate(cell->federateHandle, std::move(msg)));
+			}
+		}
+	}
 #else
     auto msg = make_unique<NM_Message_Null>();
     msg->setFederation(my_handle.get());
@@ -2218,7 +2244,44 @@ Responses Federation::respondToAll(std::unique_ptr<NetworkMessage> message, cons
     return responses;
 }
 
-// Responses Federation::respondToSomeCustomResponses(
+#ifdef CERTI_USE_DISTANCE_MATRIX
+
+Responses Federation::respondToNullMessageWithDistanceMatrix(std::vector<Federation::messageForFederate> pairs)
+{
+	Responses responses;
+
+	for (auto& pair : pairs)
+	{
+		std::vector<Socket*> sockets;
+#ifdef HLA_USES_UDP
+			sockets.push_back((cell->federateHandle, BEST_EFFORT));
+#else
+			sockets.push_back(my_server->getSocketLink(pair.federate));
+#endif
+			responses.emplace_back(sockets, std::move(pair.message));
+	}
+
+	return responses;
+
+}
+
+Federation::messageForFederate::messageForFederate(FederateHandle federate, 
+													std::unique_ptr<NM_Message_Null> message) :
+	message(std::move(message)), 
+	federate(federate) { }
+
+Federation::messageForFederate::messageForFederate(const messageForFederate&& ref)	
+{
+	this->federate = ref.federate;
+	this->message = std::move(getMessage());
+}
+
+std::unique_ptr<NM_Message_Null> Federation::messageForFederate::getMessage()
+{
+	return std::move(message);
+}
+
+#endif
 
 Responses Federation::respondToSome(std::unique_ptr<NetworkMessage> message,
                                     const std::vector<FederateHandle>& recipients)

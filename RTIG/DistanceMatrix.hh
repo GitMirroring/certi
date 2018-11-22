@@ -87,7 +87,9 @@ namespace certi {
 				~DistanceMatrix();
 
 				void addFederate(FederateHandle federateHandle, 
-								 std::string federateName); 
+								 std::string federateName);
+
+				cell** getDistanceForFederate(FederateHandle federateHandle);
 
 				void displayMatrix();
 			private:
@@ -98,7 +100,10 @@ namespace certi {
 				cell*** matrix;
 
 				// From federate name to index
-				std::map<std::string, int> indexMap;
+				std::map<std::string, int> nameToIndex;
+
+				// From federate handle to index
+				std::map<FederateHandle, int> handleToIndex;
 
 				void initializeMatrix(int size);
 

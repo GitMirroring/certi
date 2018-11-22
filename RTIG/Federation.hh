@@ -42,6 +42,7 @@
 #include <libCERTI/LBTS.hh>
 #include <libCERTI/MessageEvent.hh>
 #include <libHLA/MessageBuffer.hh>
+#include <libCERTI/NM_Classes.hh>
 
 #include "Federate.hh"
 #include "Mom.hh"
@@ -59,6 +60,7 @@ class AuditFile;
 class Extent;
 class NM_Join_Federation_Execution;
 class NM_Resign_Federation_Execution;
+class NM_Message_Null;
 class NetworkMessage;
 class RootObject;
 class SecurityServer;
@@ -486,7 +488,26 @@ public:
     RootObject& getRootObject();
     
 private:
-    friend class Mom;
+    
+#ifdef CERTI_USE_DISTANCE_MATRIX
+
+	struct messageForFederate
+	{
+		messageForFederate(FederateHandle handle, std::unique_ptr<NM_Message_Null>);
+		messageForFederate(const messageForFederate& ref) = delete;
+		messageForFederate(const messageForFederate&& ref);
+
+		std::unique_ptr<NM_Message_Null> getMessage();
+
+		std::unique_ptr<NM_Message_Null> message;
+		FederateHandle federate;
+	};
+
+	DistanceMatrix matrix;
+
+#endif
+
+	friend class Mom;
 
     void openFomModules(std::vector<std::string> modules, const bool is_mim = false);
 
@@ -495,6 +516,9 @@ private:
 
     Responses respondToAll(std::unique_ptr<NetworkMessage> message, const FederateHandle except = 0);
     Responses respondToSome(std::unique_ptr<NetworkMessage> message, const std::vector<FederateHandle>& recipients);
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	Responses respondToNullMessageWithDistanceMatrix(std::vector<messageForFederate> pairs);
+#endif
 
     Responses setAutoProvide(const bool value);
 
@@ -506,9 +530,6 @@ private:
 
     bool my_auto_provide{false};
 
-#ifdef CERTI_USE_DISTANCE_MATRIX
-	DistanceMatrix matrix;
-#endif
 
 #ifdef FEDERATION_USES_MULTICAST
     SocketMC* MCLink;
