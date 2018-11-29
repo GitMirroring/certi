@@ -1,0 +1,7 @@
+package "DistanceMatrixTesting"
+purpose "CERTI Distance Matrix test application"
+
+# gengetopt options
+args "-F DistanceMatrixTesting -G"
+
+option "number" n "number of federates" int yes

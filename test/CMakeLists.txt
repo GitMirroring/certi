@@ -5,6 +5,7 @@ add_subdirectory(mom_explorer)
 add_subdirectory(ModernBillard)
 add_subdirectory(TimeMaster)
 add_subdirectory(testFederate)
+add_subdirectory(DistanceMatrixPerformance)
 
 # Do not compile this on Win32 (not very useful)
 if (NOT WIN32)
