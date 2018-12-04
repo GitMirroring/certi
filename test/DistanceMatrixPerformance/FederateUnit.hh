@@ -54,7 +54,7 @@ public:
 
 //    void sendCollision(const Ball& other, const rti1516e::LogicalTime& time);
 
-//    void sendNewPosition(const rti1516e::LogicalTime& time);
+    void updateObject(const rti1516e::LogicalTime& time);
 
     void announceSynchronizationPoint(
         const std::wstring& label,
@@ -151,6 +151,8 @@ private:
     std::vector<std::wstring> my_synchronization_points;
 
     //Board my_board{};
+
+	rti1516e::ObjectInstanceHandle received_object, sent_object;
 
     bool my_is_time_constrained{false};
     bool my_is_time_regulated{false};

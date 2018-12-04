@@ -61,20 +61,22 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 
 	if (isCreator()) {
 		register_sync_point(L"Init");
-
-		sleep(1);
 	}
 
 	synchronize(L"Init");
 	waitForSynchronization(L"Init");
 
-	//publishAndSubscribe();
+	publishAndSubscribe();
 
 	enableTimeRegulation();
 
+
 	tick();
 	init();
+	sleep(1);
 	declare();
+
+	wcout << "Declaring finished for " << my_federate_name << endl;
 
 	if (isCreator()) {
 		register_sync_point(L"Start");
@@ -85,15 +87,15 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	int step_count{0};
 	auto time_point = std::chrono::system_clock::now();
 	step();
-	sleep(1);
-	//if (step_count % 500 == 0) {
-		//auto now = std::chrono::system_clock::now();
-		//wcout << "steps per second: "
-				//<< 5.0e11 / std::chrono::duration_cast<std::chrono::nanoseconds>(now - time_point).count() << endl;
-		//time_point = now;
-	//}
+	wcout << "Synchronization OK for " << my_federate_name << endl;
+	if (step_count % 500 == 0) {
+		auto now = std::chrono::system_clock::now();
+		wcout << "steps per second: "
+				<< 5.0e11 / std::chrono::duration_cast<std::chrono::nanoseconds>(now - time_point).count() << endl;
+		time_point = now;
+	}
 	
-	resignAndDelete();;
+	resignAndDelete();
 }
 
 FederateUnit::~FederateUnit()
@@ -169,9 +171,25 @@ void FederateUnit::publishAndSubscribe()
 	// Not the first one : we subscribe to the previous one
 	if (index != 0)
 	{
-	auto subscription_handle = my_ambassador->getObjectClassHandle(L"Object" + (index - 1));
+	wcout << my_federate_name << " subscribing to Object" << index - 1 << endl;
+	auto subscription_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1));
+
+	AttributeHandleSet attributes;
+	attributes.insert(my_ambassador->getAttributeHandle(subscription_handle, L"Value"));
+	my_ambassador->subscribeObjectClassAttributes(subscription_handle, attributes);
+
 	wcout << my_federate_name << " got handle " << subscription_handle << endl;
 	}
+	
+	// Always publish all the time
+	
+	wcout << my_federate_name << " publishing Object" << index << endl;
+	auto publish_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index));
+
+	AttributeHandleSet attributes;
+	attributes.insert(my_ambassador->getAttributeHandle(publish_handle, L"Value"));
+	my_ambassador->publishObjectClassAttributes(publish_handle, attributes);
+	wcout << my_federate_name << " got handle " << publish_handle << endl;
 
 }
 
@@ -226,6 +244,19 @@ void FederateUnit::init()
 void FederateUnit::declare()
 {
 	//wcout << __func__ << endl;
+	auto publish_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index));
+	wcout << my_federate_name << " is accessing object handle : " << publish_handle << endl; 
+	try {
+	sent_object = my_ambassador->registerObjectInstance(
+								publish_handle,
+								my_federate_name + L"_Object" + std::to_wstring(index));
+	wcout << "Registered object with handle " << sent_object << endl;
+	}
+	catch (rti1516e::ObjectClassNotPublished& e)
+	{
+		wcout << my_federate_name << " could not register Object" << index << endl;
+		exit(1);
+	}
 }
 
 void FederateUnit::step()
@@ -259,6 +290,8 @@ void FederateUnit::step()
 	auto next_step = RTI1516fedTime{my_local_time};
 	next_step += my_time_interval;
 
+	updateObject(next_step);
+
 }
 
 void FederateUnit::resignAndDelete()
@@ -272,6 +305,11 @@ void FederateUnit::resignAndDelete()
 	}
 	catch (FederatesCurrentlyJoined& e) {
 		// We are not the last one, die and let the last one destroy the federation
+	}
+	catch(FederationExecutionDoesNotExist& e)
+	{
+		// The federation destruction might have been already called by another federate during
+		// a race condition
 	}
 }
 
@@ -302,31 +340,25 @@ void FederateUnit::resignAndDelete()
 	//my_ambassador->sendInteraction(collision_handle, parameters, {tag.c_str(), tag.size()}, time);
 //}
 
-//void FederateUnit::sendNewPosition(const LogicalTime& time)
-//{
-	//static const auto ball_handle = my_ambassador->getObjectClassHandle(L"Ball");
-	//static const auto attribute_pos_x_handle = my_ambassador->getAttributeHandle(ball_handle, L"PositionX");
-	//static const auto attribute_pos_y_handle = my_ambassador->getAttributeHandle(ball_handle, L"PositionY");
+void FederateUnit::updateObject(const LogicalTime& time)
+{
+	static const auto object_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index));
+	static const auto attribute_handle = my_ambassador->getAttributeHandle(object_handle, L"Value");
 
-	//libhla::MessageBuffer buffer;
+	libhla::MessageBuffer buffer;
 
-	//AttributeHandleValueMap attributes;
+	AttributeHandleValueMap attributes;
 
-	//buffer.reset();
-	//buffer.write_double(my_ball.getX());
-	//buffer.updateReservedBytes();
-	//attributes[attribute_pos_x_handle] = VariableLengthData(static_cast<char*>(buffer(0)), buffer.size());
+	buffer.reset();
+	buffer.write_double(0.0);
+	buffer.updateReservedBytes();
+	attributes[attribute_handle] = VariableLengthData(static_cast<char*>(buffer(0)), buffer.size());
 
-	//buffer.reset();
-	//buffer.write_double(my_ball.getY());
-	//buffer.updateReservedBytes();
-	//attributes[attribute_pos_y_handle] = VariableLengthData(static_cast<char*>(buffer(0)), buffer.size());
+	wcout << "SEND::" << attributes << endl;
 
-	//wcout << "SEND::" << attributes << endl;
-
-	//std::wstring tag{L""};
-	//my_ambassador->updateAttributeValues(my_ball.getHandle(), attributes, {tag.c_str(), tag.size()}, time);
-//}
+	std::wstring tag{L""};
+	my_ambassador->updateAttributeValues(sent_object, attributes, {tag.c_str(), tag.size()}, time);
+}
 
 void FederateUnit::announceSynchronizationPoint(
 	const std::wstring& label, const VariableLengthData& /*theUserSuppliedTag*/) throw(FederateInternalError)
@@ -390,13 +422,15 @@ void FederateUnit::discoverObjectInstance(rti1516e::ObjectInstanceHandle theObje
 									 rti1516e::ObjectClassHandle theObjectClass,
 									 const std::wstring& /*theObjectInstanceName*/) throw(FederateInternalError)
 {
-	//wcout << __func__ << ", theObject=" << theObject << endl;
+	wcout << __func__ << ", theObject=" << theObject << endl;
 
-	//if (theObjectClass == my_ambassador->getObjectClassHandle(L"Ball")) {
-		////wcout << "Add other ball, handle=" << theObject << endl;
-		//my_other_balls.emplace_back();
-		//my_other_balls.back().setHandle(theObject);
-	//}
+	if (!index)
+	{
+		if (theObjectClass == my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1))) {
+			//wcout << "Add other ball, handle=" << theObject << endl;
+			received_object = std::move(theObject);
+		}
+	}
 }
 
 void FederateUnit::discoverObjectInstance(rti1516e::ObjectInstanceHandle theObject,
@@ -499,14 +533,15 @@ void FederateUnit::reflectAttributeValues(rti1516e::ObjectInstanceHandle theObje
 
 	//wcout << "RECEIVE::" << theAttributeValues << endl;
 
-	//static const auto ball_handle = my_ambassador->getObjectClassHandle(L"Ball");
-	//static const auto attribute_pos_x_handle = my_ambassador->getAttributeHandle(ball_handle, L"PositionX");
-	//static const auto attribute_pos_y_handle = my_ambassador->getAttributeHandle(ball_handle, L"PositionY");
+	//if (!index)
+	//{
+	//static const auto object_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1));
+	//static const auto attribute_handle = my_ambassador->getAttributeHandle(object_handle, L"Value");
 
 	//auto find_it = std::find_if(
-		//begin(my_other_balls), end(my_other_balls), [&](const Ball& other) { return other.getHandle() == theObject; });
+		//begin(other_objects), end(other_objects), [&](const Ball& other) { return other.getHandle() == theObject; });
 
-	//if (find_it != end(my_other_balls)) {
+	//if (find_it != end(other_objects)) {
 		//auto& otherBall = *find_it;
 
 		//otherBall.erase();
@@ -534,7 +569,7 @@ void FederateUnit::reflectAttributeValues(rti1516e::ObjectInstanceHandle theObje
 
 		//otherBall.display();
 
-		////wcout << "[" << my_local_time.toString() << "] Other ball position: handle=" << otherBall.getHandle()
+		//wcout << "[" << my_local_time.toString() << "] Other ball position: handle=" << otherBall.getHandle()
 				//<< ", x=" << otherBall.getX() << ", y=" << otherBall.getY() << std::endl;
 	//}
 }
