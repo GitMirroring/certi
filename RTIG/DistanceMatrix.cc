@@ -46,7 +46,7 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			std::ifstream graphFile (federationName + ".grade");
 
 			if(!graphFile.is_open())
-				exit(1);
+				throw RTIinternalError("The graph file couldn't be opened or does not exist.");
 			string stringBuffer;
 			std::getline(graphFile, stringBuffer);
 			// Reserve memspace for the matrix

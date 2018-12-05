@@ -31,6 +31,7 @@
 #include <memory>
 
 #include <libCERTI/PrettyDebug.hh>
+#include <libCERTI/Exception.hh>
 
 #include "Federate.hh"
 
