@@ -537,7 +537,7 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
     Responses responses;
 
     // if it is an anonymous update (from NULL PRIME message), no need to check federate.
-    if (!anonymous) {
+    if (anonymous) {
 		_updateRegulator(federate_handle, time);
     }
 
