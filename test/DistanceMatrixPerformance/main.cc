@@ -25,7 +25,7 @@
 int main (int argc, char** argv)
 {
 	//FederateUnit fed(L"DistanceMatrixTesting", 0);
-	int index = 2;
+	int index = 5;
 	pid_t pid;
 	for(int i = 0; i <= index-1; i++)
 	{
@@ -39,14 +39,14 @@ int main (int argc, char** argv)
 		  // In the child process. Create the federate and run it.
 		else if (pid > 0)
 		{
-			FederateUnit fed(L"DistanceMatrixTesting", i, false);
+			FederateUnit fed(L"DistanceMatrixTesting", i, false, index - i);
 			break;
 		}
 	}
 		pid = fork();
 		if (pid < 0)
 			// Last federate needs to know that he'll not publish anything
-			FederateUnit fed(L"DistanceMatrixTesting", index-1, true);
+			FederateUnit fed(L"DistanceMatrixTesting", index-1, true, 1);
 	
 	return 0;
 }

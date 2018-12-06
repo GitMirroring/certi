@@ -21,7 +21,7 @@ using namespace rti1516e;
 
 class FederateUnit : public NullFederateAmbassador {
 public:
-    FederateUnit(const std::wstring federation_name, int index, bool is_last_federate);
+    FederateUnit(const std::wstring federation_name, int index, bool is_last_federate, int lookahead);
 
     virtual ~FederateUnit();
 
@@ -159,7 +159,7 @@ private:
 
     bool my_time_granted{false};
 
-    RTI1516fedTimeInterval my_time_interval{1.0};
+    RTI1516fedTimeInterval my_time_interval;
 
     RTI1516fedTime my_local_time{0.0};
     //     RTI1516fedTime my_last_granted_time{0.0};
