@@ -578,19 +578,19 @@ Responses Federation::updateRegulatorWithDistanceMatrix(FederateHandle federate_
 	cell* cell;
 	auto federationHandle = my_handle.get();
 
-	int size = sizeof(row)/sizeof(row[0]);
+	int size = matrix.getMatrixSize();
 	for (int i = 0; i < size; i++)
 	{
 		cell = row[i];
-		if(cell->federateHandle != federate_handle)
+		if(cell->federateHandle != federate_handle && cell->distance > 0)
 		{
-			auto msg = std::unique_ptr<NM_Message_Null>();
+			auto msg = make_unique<NM_Message_Null>();
 			msg->setFederation(federationHandle);
 			msg->setDate(time + cell->distance);
 			msg->setFederate(cell->federateHandle);
 
 
-			messageList.push_back(messageForFederate(cell->federateHandle, std::move(msg)));
+			messageList.emplace_back(messageForFederate(cell->federateHandle, std::move(msg)));
 		}
 	
 	}
@@ -2292,10 +2292,17 @@ Federation::messageForFederate::messageForFederate(FederateHandle federate,
 	message(std::move(message)), 
 	federate(federate) { }
 
-Federation::messageForFederate::messageForFederate(const messageForFederate&& ref)	
+Federation::messageForFederate& Federation::messageForFederate::operator=(messageForFederate&& ref)
 {
+	message.swap(ref.message);
 	this->federate = ref.federate;
-	this->message = std::move(getMessage());
+	return *this;
+}
+
+Federation::messageForFederate::messageForFederate(messageForFederate&& ref)
+{
+	message.swap(ref.message);
+	this->federate = ref.federate;
 }
 
 std::unique_ptr<NM_Message_Null> Federation::messageForFederate::getMessage()

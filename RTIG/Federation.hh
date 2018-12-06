@@ -505,7 +505,10 @@ private:
 	{
 		messageForFederate(FederateHandle handle, std::unique_ptr<NM_Message_Null>);
 		messageForFederate(const messageForFederate& ref) = delete;
-		messageForFederate(const messageForFederate&& ref);
+		messageForFederate& operator=(const messageForFederate& ref) = delete;
+		messageForFederate& operator=(messageForFederate&& ref);
+		messageForFederate(messageForFederate&& ref);
+		
 
 		std::unique_ptr<NM_Message_Null> getMessage();
 
