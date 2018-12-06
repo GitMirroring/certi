@@ -57,4 +57,5 @@ install(TARGETS distanceMatrixTesting
 ########### install files ###############
 install(FILES
 	DistanceMatrix.xml
+	DistanceMatrixTesting.grade
   DESTINATION share/federations)

@@ -47,13 +47,15 @@ std::wostream& operator<<(std::wostream& os, const AttributeHandleValueMap& v)
 	return os;
 }
 
-FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool is_last_federate)
+FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool is_last_federate, int lookahead)
 	: index(index), 
 	my_federation_name(std::move(federation_name)), 
 	my_federate_name(L"federate" + std::to_wstring(index)),
-	is_last_federate(is_last_federate)
+	is_last_federate(is_last_federate),
+	my_time_interval(lookahead)
 {
 	//wcout << __func__ << endl;
+//	wcout << my_federate_name << " Time interval is  " << my_time_interval.toString() << endl;
 	wcout << "Priming " << my_federate_name << endl;
 	my_ambassador->connect(*this, HLA_EVOKED);
 
@@ -73,28 +75,39 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 
 	tick();
 	init();
-	sleep(1);
 	declare();
 
-	wcout << "Declaring finished for " << my_federate_name << endl;
+//	wcout << "Declaring finished for " << my_federate_name << endl;
 
 	if (isCreator()) {
+//		wcout << my_federate_name << " registering the Start sync point" << endl;
 		register_sync_point(L"Start");
 	}
 	synchronize(L"Start");
 	waitForSynchronization(L"Start");
+//	wcout << my_federate_name << " have gone through the sync point" << endl;
 
-	int step_count{0};
-	auto time_point = std::chrono::system_clock::now();
-	step();
-	wcout << "Synchronization OK for " << my_federate_name << endl;
-	if (step_count % 500 == 0) {
-		auto now = std::chrono::system_clock::now();
-		wcout << "steps per second: "
-				<< 5.0e11 / std::chrono::duration_cast<std::chrono::nanoseconds>(now - time_point).count() << endl;
-		time_point = now;
-	}
+//	wcout << "Synchronization OK for " << my_federate_name << endl;
 	
+	int step_count{0};
+	RTI1516fedTime timeGoal{1000.0};
+    auto time_point = std::chrono::system_clock::now();
+	auto launch_time = std::chrono::system_clock::now();
+    for (int i = 0; my_local_time < timeGoal; i++) {
+        step();
+
+        if (i % 50 == 0) {
+            auto now = std::chrono::system_clock::now();
+            wcout << my_federate_name << " steps per second: "
+                  << 5.0e11 / std::chrono::duration_cast<std::chrono::nanoseconds>(now - time_point).count() << endl;
+            time_point = now;
+        }
+    }
+
+	auto now = std::chrono::system_clock::now();
+	wcout << my_federate_name << " time reached after " <<
+		std::chrono::duration_cast<std::chrono::nanoseconds>(now - time_point).count() << " seconds" << endl;
+	wcout << my_federate_name << " now resigning" << endl;
 	resignAndDelete();
 }
 
@@ -278,7 +291,7 @@ void FederateUnit::step()
 	auto time_aux = RTI1516fedTime{my_local_time};
 	time_aux += my_time_interval;
 
-	//wcout << "request advance to " << time_aux.toString() << endl;
+	wcout << my_federate_name << "request advance to " << time_aux.toString() << endl;
 
 	my_time_granted = false;
 	my_ambassador->timeAdvanceRequest(time_aux);
@@ -354,7 +367,7 @@ void FederateUnit::updateObject(const LogicalTime& time)
 	buffer.updateReservedBytes();
 	attributes[attribute_handle] = VariableLengthData(static_cast<char*>(buffer(0)), buffer.size());
 
-	wcout << "SEND::" << attributes << endl;
+	//wcout << "SEND::" << attributes << endl;
 
 	std::wstring tag{L""};
 	my_ambassador->updateAttributeValues(sent_object, attributes, {tag.c_str(), tag.size()}, time);
@@ -414,6 +427,7 @@ void FederateUnit::timeAdvanceGrant(const LogicalTime& theTime) throw(FederateIn
 void FederateUnit::waitForTimeAdvanceGrant()
 {
 	while (!my_time_granted) {
+		wcout << my_federate_name << " waiting for time advance" << endl;
 		tick();
 	}
 }
@@ -439,7 +453,7 @@ void FederateUnit::discoverObjectInstance(rti1516e::ObjectInstanceHandle theObje
 									 rti1516e::FederateHandle /*producingFederate*/) throw(FederateInternalError)
 {
 	//wcout << "########		  " << __func__ << " 2, theObject=" << theObject << endl;
-	getchar();
+	//getchar();
 }
 
 void FederateUnit::receiveInteraction(rti1516e::InteractionClassHandle theInteraction,
@@ -505,7 +519,7 @@ void FederateUnit::receiveInteraction(rti1516e::InteractionClassHandle theIntera
 								 rti1516e::SupplementalReceiveInfo /*theReceiveInfo*/) throw(FederateInternalError)
 {
 	//wcout << "########		  " << __func__ << " 2, theInteraction=" << theInteraction << endl;
-	getchar();
+	//getchar();
 }
 
 void FederateUnit::receiveInteraction(rti1516e::InteractionClassHandle theInteraction,
@@ -516,7 +530,7 @@ void FederateUnit::receiveInteraction(rti1516e::InteractionClassHandle theIntera
 								 rti1516e::SupplementalReceiveInfo /*theReceiveInfo*/) throw(FederateInternalError)
 {
 	//wcout << "########		  " << __func__ << " 3, theInteraction=" << theInteraction << endl;
-	getchar();
+	//getchar();
 }
 
 void FederateUnit::reflectAttributeValues(rti1516e::ObjectInstanceHandle theObject,
@@ -529,6 +543,7 @@ void FederateUnit::reflectAttributeValues(rti1516e::ObjectInstanceHandle theObje
 									 rti1516e::MessageRetractionHandle /*theHandle*/,
 									 rti1516e::SupplementalReflectInfo /*theReflectInfo*/) throw(FederateInternalError)
 {
+	//wcout << my_federate_name << " receiving an attribute value" << endl;
 	//wcout << __func__ << ", theObject=" << theObject << endl;
 
 	//wcout << "RECEIVE::" << theAttributeValues << endl;

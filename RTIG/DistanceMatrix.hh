@@ -95,6 +95,8 @@ namespace certi {
 				cell** getDistanceForFederate(FederateHandle federateHandle);
 
 				void displayMatrix();
+
+				int getMatrixSize();
 			private:
 				
 				int matrixSize;

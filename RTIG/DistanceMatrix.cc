@@ -34,6 +34,7 @@ using std::string;
 using std::vector;
 using std::map;
 using std::endl;
+using std::cout;
 
 namespace certi {
 	namespace rtig {
@@ -44,9 +45,9 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 		DistanceMatrix::DistanceMatrix(std::string federationName)
 		{
 			std::ifstream graphFile (federationName + ".grade");
-
 			if(!graphFile.is_open())
 				throw RTIinternalError("The graph file couldn't be opened or does not exist.");
+			Debug(DNULL, pdDebug) << "Opened GRADE file " << federationName << ".grade" << endl;
 			string stringBuffer;
 			std::getline(graphFile, stringBuffer);
 			// Reserve memspace for the matrix
@@ -105,6 +106,9 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			// Identify where the federate should be placed
 			// Initialize the handle to index conversion to avoid
 			// using strings for search.
+			//
+			Debug(DNULL, pdDebug) << "Adding federate " << federateName << " to the matrix" << endl;
+
 			int index = nameToIndex.find(federateName)->second;
 			handleToIndex[federateHandle] = index;	
 			for(int i = 0; i < matrixSize; i++)
@@ -132,16 +136,18 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			{
 				for (int j = 0; j < matrixSize; j++)
 				{
-					Debug(DNULL, pdDebug) << matrix[i][j]->distance;
-					Debug(DNULL, pdDebug) << '/';
-					Debug(DNULL, pdDebug) << matrix[i][j]->federateHandle;
-					Debug(DNULL, pdDebug) << '/';
+					cout << matrix[i][j]->distance;
+					cout << '/';
+					cout << matrix[i][j]->federateHandle;
+					cout << '/';
 					if (!matrix[i][j]->federateName.empty())
-						Debug(DNULL, pdDebug) << matrix[i][j]->federateName;
-					Debug(DNULL, pdDebug) << '\t';
+						cout << matrix[i][j]->federateName;
+					cout << '\t';
 				}
-				Debug(DNULL, pdDebug) << endl;
+				cout << endl;
 			}
 		}
+
+		int DistanceMatrix::getMatrixSize() {  return matrixSize; }
 	}
 }
