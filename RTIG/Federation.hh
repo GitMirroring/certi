@@ -213,7 +213,7 @@ public:
                               bool anonymous);
 
 #ifdef CERTI_USE_DISTANCE_MATRIX
-	Responses updateRegulatorWithDistanceMatrix(FederateHandle federate_handle,
+	Responses updateRegulatorClassically(FederateHandle federate_handle,
 													   FederationTime time,
 													   bool anonymous);
 #endif

@@ -517,6 +517,7 @@ void Federation::_updateRegulator(FederateHandle federate_handle,
 									   FederationTime time)
 {
 	// It may throw FederateNotExecutionMember
+	Debug(DNULL, pdDebug) << "Sending an anonymous null message to the federation" << endl;
 	Federate& federate = getFederate(federate_handle);
 
 	if (!federate.isRegulator()) {
@@ -529,8 +530,11 @@ void Federation::_updateRegulator(FederateHandle federate_handle,
 	my_regulators.update(federate_handle, time);
 
 }
-
+#ifdef CERTI_USE_DISTANCE_MATRIX
+Responses Federation::updateRegulatorClassically(FederateHandle federate_handle,
+#else
 Responses Federation::updateRegulator(FederateHandle federate_handle,
+#endif
                                       FederationTime time,
                                       bool anonymous)
 {
@@ -563,14 +567,14 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 
 #ifdef CERTI_USE_DISTANCE_MATRIX
 
-Responses Federation::updateRegulatorWithDistanceMatrix(FederateHandle federate_handle,
+Responses Federation::updateRegulator(FederateHandle federate_handle,
 													   FederationTime time,
 													   bool anonymous)
 {
 	// Sender is anonymous. We cannot exploit the distance matrix
 	if (anonymous)
 	{
-		 _updateRegulator(federate_handle, time);
+		 updateRegulatorClassically(federate_handle, time, anonymous);
 	}
 
 	std::vector<messageForFederate> messageList;
