@@ -556,7 +556,6 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
     msg->setDate(time);
 
 	// Sends the null message to all regulators
-	// Modify here to include distance matrix data
     auto resp = respondToAll(std::move(msg), federate_handle);
     responses.insert(end(responses), make_move_iterator(begin(resp)), make_move_iterator(end(resp)));
 
@@ -588,24 +587,27 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 	{
 		cell = row[i];
 
-		if  (cell->distance < 0)
+		if  (cell->distance > 0 && cell->federateHandle != federate_handle)
 		{
-			// The distance is negative; we'll inform the sender (that is, the federate SENDING
+			// W'll inform the sender (that is, the federate SENDING
 			// the Null Message) that it can already advance
 			
 			auto msg = make_unique<NM_Message_Null>();
 			msg->setFederation(federationHandle);
-			msg->setDate(time = row[currentFederateIndex]->distance);
+			msg->setDate(time + row[currentFederateIndex]->distance);
 			msg->setFederate(cell->federateHandle);
 
+			Debug(DNULL, pdDebug) << "Send immediately a message back to sender federate " << 
+																					federate_handle << endl;
+
 			messageList.emplace_back(messageForFederate(federate_handle, std::move(msg)));
-		}
-		else if(cell->federateHandle != federate_handle)
-		{
-			auto msg = make_unique<NM_Message_Null>();
+			
+			msg = make_unique<NM_Message_Null>();
 			msg->setFederation(federationHandle);
 			msg->setDate(time + cell->distance);
 			msg->setFederate(federate_handle);
+
+			Debug(DNULL, pdDebug) << "Send a null message to federate " << cell->federateHandle << endl;
 
 			messageList.emplace_back(messageForFederate(cell->federateHandle, std::move(msg)));
 		}
