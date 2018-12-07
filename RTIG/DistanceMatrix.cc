@@ -148,6 +148,12 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			}
 		}
 
+		int DistanceMatrix::getFederateIndex(FederateHandle federateHandle)
+		{
+			return handleToIndex.find(federateHandle)->second;
+		}
+
+
 		int DistanceMatrix::getMatrixSize() {  return matrixSize; }
 	}
 }

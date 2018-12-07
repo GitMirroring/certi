@@ -581,23 +581,36 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 	cell** row = matrix.getDistanceForFederate(federate_handle);
 	cell* cell;
 	auto federationHandle = my_handle.get();
-
+	
+	int currentFederateIndex = matrix.getFederateIndex(federate_handle);
 	int size = matrix.getMatrixSize();
 	for (int i = 0; i < size; i++)
 	{
 		cell = row[i];
-		if(cell->federateHandle != federate_handle && cell->distance > 0)
+
+		if  (cell->distance < 0)
+		{
+			// The distance is negative; we'll inform the sender (that is, the federate SENDING
+			// the Null Message) that it can already advance
+			
+			auto msg = make_unique<NM_Message_Null>();
+			msg->setFederation(federationHandle);
+			msg->setDate(time = row[currentFederateIndex]->distance);
+			msg->setFederate(cell->federateHandle);
+
+			messageList.emplace_back(messageForFederate(federate_handle, std::move(msg)));
+		}
+		else if(cell->federateHandle != federate_handle)
 		{
 			auto msg = make_unique<NM_Message_Null>();
 			msg->setFederation(federationHandle);
 			msg->setDate(time + cell->distance);
-			msg->setFederate(cell->federateHandle);
-
+			msg->setFederate(federate_handle);
 
 			messageList.emplace_back(messageForFederate(cell->federateHandle, std::move(msg)));
 		}
-	
 	}
+
 	Responses responses;
 	auto resp = respondToNullMessageWithDistanceMatrix(std::move(messageList));
 	responses.insert(end(responses), make_move_iterator(begin(resp)), make_move_iterator(end(resp)));

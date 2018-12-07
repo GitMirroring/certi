@@ -72,22 +72,25 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 
 	enableTimeRegulation();
 
-
+	
+	wcout << my_federate_name << " before initial ticking" << endl;
+	sleep(1);
 	tick();
+	wcout << my_federate_name << " after initial ticking" << endl;
 	init();
 	declare();
 
-//	wcout << "Declaring finished for " << my_federate_name << endl;
+	wcout << "Declaring finished for " << my_federate_name << endl;
 
 	if (isCreator()) {
-//		wcout << my_federate_name << " registering the Start sync point" << endl;
+		wcout << my_federate_name << " registering the Start sync point" << endl;
 		register_sync_point(L"Start");
 	}
 	synchronize(L"Start");
 	waitForSynchronization(L"Start");
-//	wcout << my_federate_name << " have gone through the sync point" << endl;
+	wcout << my_federate_name << " have gone through the sync point" << endl;
 
-//	wcout << "Synchronization OK for " << my_federate_name << endl;
+	wcout << "Synchronization OK for " << my_federate_name << endl;
 	
 	int step_count{0};
 	RTI1516fedTime timeGoal{1000.0};
