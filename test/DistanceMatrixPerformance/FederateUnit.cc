@@ -366,7 +366,7 @@ void FederateUnit::updateObject(const LogicalTime& time)
 	AttributeHandleValueMap attributes;
 
 	buffer.reset();
-	buffer.write_double(0.0);
+	buffer.write_double(my_local_time.getFedTime() + my_time_interval.getInterval());
 	buffer.updateReservedBytes();
 	attributes[attribute_handle] = VariableLengthData(static_cast<char*>(buffer(0)), buffer.size());
 
@@ -551,10 +551,36 @@ void FederateUnit::reflectAttributeValues(rti1516e::ObjectInstanceHandle theObje
 
 	//wcout << "RECEIVE::" << theAttributeValues << endl;
 
-	//if (!index)
-	//{
-	//static const auto object_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1));
-	//static const auto attribute_handle = my_ambassador->getAttributeHandle(object_handle, L"Value");
+	// federate0 doesn't receive objects
+	if (index)
+	{
+		static const auto object_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1));
+		static const auto attribute_handle = my_ambassador->getAttributeHandle(object_handle, L"Value");
+
+
+		for (const auto& kv : theAttributeValues)
+		{
+			if (kv.first == attribute_handle)
+			{
+				libhla::MessageBuffer mb;
+				mb.resize(kv.second.size());
+				mb.reset();
+				std::memcpy(static_cast<char*>(mb(0)), kv.second.data(), kv.second.size());
+				mb.assumeSizeFromReservedBytes();
+
+				double received_message = mb.read_double();
+
+				// Checking for time discrepancy
+				if (received_message < my_local_time.getFedTime())
+				{
+					 wcout << "Received a message emitted for time " << received_message << 
+							" but received at time " << my_local_time.getFedTime() << endl;
+					 throw FederateInternalError(L"Time discrepancy within the ");
+				}
+			}
+		}
+	}
+
 
 	//auto find_it = std::find_if(
 		//begin(other_objects), end(other_objects), [&](const Ball& other) { return other.getHandle() == theObject; });
