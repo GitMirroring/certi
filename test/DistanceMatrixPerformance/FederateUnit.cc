@@ -97,6 +97,7 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
     // auto time_point = std::chrono::system_clock::now();
 	auto launch_time = std::chrono::system_clock::now();
     for (int i = 0; my_local_time < timeGoal; i++) {
+		usleep(500*(5 - index));
         step();
 
         //if (i % 50 == 0) {
