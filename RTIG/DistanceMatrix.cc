@@ -74,6 +74,8 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 					std::getline(ss, stringBuffer, ' ');
 					cell* tmp = new cell();
 					tmp->distance = std::stoi(stringBuffer);
+					std::getline(ss, stringBuffer, ' ');
+					tmp->selfNullDistance = std::stoi(stringBuffer);
 					matrix[i][j] = tmp;
 				}
 			}
@@ -137,6 +139,8 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 				for (int j = 0; j < matrixSize; j++)
 				{
 					cout << matrix[i][j]->distance;
+					cout << '/';
+					cout << matrix[i][j]->selfNullDistance;
 					cout << '/';
 					cout << matrix[i][j]->federateHandle;
 					cout << '/';

@@ -7,7 +7,7 @@
 	<synchronizations>
 		<synchronization label="Init" dataType="NA" capability="RegisterAchieve"/>
 		<synchronization label="Start" dataType="NA" capability="RegisterAchieve"/>
-		<synchronization label="PostInit" dataType="NA" capability="RegisterAchieve"/>
+		<synchronization label="Wrapup" dataType="NA" capability="RegisterAchieve"/>
 	</synchronizations>
 	<transportations>
 		<transportation name="HLAreliable" description="Provide reliable delivery of data in the sense that TCP/IP delivers its data reliably"/>

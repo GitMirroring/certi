@@ -112,6 +112,14 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	wcout << my_federate_name << " time reached after " <<
 		std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
 	wcout << my_federate_name << " now resigning" << endl;
+
+	if (isCreator()) {
+		// wcout << my_federate_name << " registering the Start sync point" << endl;
+		register_sync_point(L"Wrapup");
+	}
+	synchronize(L"Wrapup");
+	waitForSynchronization(L"Wrapup");
+
 	resignAndDelete();
 }
 
