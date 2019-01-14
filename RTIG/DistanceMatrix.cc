@@ -120,6 +120,18 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 				tmp->federateName = federateName;
 			}
 		}
+		void DistanceMatrix::removeFederate(FederateHandle federateHandle)
+		{
+			/*
+			 The federate is no more, however it is possible for another federate to self itself a null
+			 message on behalf of the now removed federate. 
+			 The LBTS doesn't like this, so we have to make sure it will not happen.
+			*/
+
+			int index = getFederateIndex(federateHandle);
+			for (int i = 0; i < matrixSize; i++)
+				matrix[i][index]->selfNullDistance = -1;
+		}
 
 		void DistanceMatrix::initializeMatrix(int size)
 		{

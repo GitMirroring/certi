@@ -103,6 +103,8 @@ namespace certi {
 
 				int getFederateIndex(FederateHandle federateHandle);
 
+				void removeFederate(FederateHandle federateHandle);
+
 				void displayMatrix();
 
 				int getMatrixSize();

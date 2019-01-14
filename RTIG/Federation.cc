@@ -637,6 +637,10 @@ Responses Federation::removeRegulator(FederateHandle federate_handle)
     // It may throw RTIinternalError if Federate was not regulator.
     my_regulators.remove(federate_handle);
 
+#if CERTI_USE_DISTANCE_MATRIX
+	matrix.removeFederate(federate_handle);
+#endif
+
     federate.setRegulator(false);
 
     Debug(D, pdTerm) << "Federation " << my_handle << ": Federate " << federate_handle << " is not a regulator anymore"
