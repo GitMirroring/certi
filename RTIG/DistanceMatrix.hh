@@ -99,6 +99,8 @@ namespace certi {
 
 				cell** getDistanceForFederate(FederateHandle federateHandle);
 
+				int getFederateIndex(std::string federateName);
+
 				int getFederateIndex(FederateHandle federateHandle);
 
 				void displayMatrix();

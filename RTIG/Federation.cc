@@ -581,7 +581,6 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 	cell* cell;
 	auto federationHandle = my_handle.get();
 	
-	int currentFederateIndex = matrix.getFederateIndex(federate_handle);
 	int size = matrix.getMatrixSize();
 	for (int i = 0; i < size; i++)
 	{

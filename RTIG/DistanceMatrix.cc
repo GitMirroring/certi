@@ -98,7 +98,7 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 
 		cell** DistanceMatrix::getDistanceForFederate(FederateHandle federateHandle)
 		{
-			return matrix[handleToIndex.find(federateHandle)->second];
+			return matrix[getFederateIndex(federateHandle)];
 		}
 
 
@@ -111,7 +111,7 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			//
 			Debug(DNULL, pdDebug) << "Adding federate " << federateName << " to the matrix" << endl;
 
-			int index = nameToIndex.find(federateName)->second;
+			int index = getFederateIndex(federateName);
 			handleToIndex[federateHandle] = index;	
 			for(int i = 0; i < matrixSize; i++)
 			{
@@ -150,6 +150,11 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 				}
 				cout << endl;
 			}
+		}
+
+		int DistanceMatrix::getFederateIndex(std::string federateName)
+		{
+			return nameToIndex.find(federateName)->second;
 		}
 
 		int DistanceMatrix::getFederateIndex(FederateHandle federateHandle)
