@@ -14,6 +14,7 @@
 #include <cstring>
 #include <iomanip>
 #include <iostream>
+#include <fstream>
 
 #include "MessageBuffer.hh"
 
@@ -139,6 +140,7 @@ private:
     std::unique_ptr<rti1516e::RTIambassador> my_ambassador{rti1516e::RTIambassadorFactory().createRTIambassador()};
 
     const std::wstring my_federation_name;
+	std::wstring _my_federate_name;
     const std::wstring& my_federate_name;
 
     bool has_created{false};
@@ -150,7 +152,10 @@ private:
 
     std::vector<std::wstring> my_synchronization_points;
 
-    //Board my_board{};
+	std::ofstream logfile;
+
+	int total_time_waited;
+	int stepnumbers;
 
 	rti1516e::ObjectInstanceHandle received_object, sent_object;
 

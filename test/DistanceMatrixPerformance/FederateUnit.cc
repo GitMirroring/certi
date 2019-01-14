@@ -50,10 +50,33 @@ std::wostream& operator<<(std::wostream& os, const AttributeHandleValueMap& v)
 FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool is_last_federate, int lookahead)
 	: index(index), 
 	my_federation_name(std::move(federation_name)), 
-	my_federate_name(L"federate" + std::to_wstring(index)),
+	_my_federate_name{L"federate" + std::to_wstring(index)},
+	my_federate_name{_my_federate_name},
 	is_last_federate(is_last_federate),
+	total_time_waited(0),
+	stepnumbers(0),
 	my_time_interval(lookahead)
 {
+	std::string filename = "federate" + std::to_string(index) + 
+#ifdef CERTI_USE_DISTANCE_MATRIX
+		"MatrixON.log";
+#else
+		"MatrixOFF.log";
+#endif
+	logfile.open(filename.c_str(), std::ios::app);
+
+	auto start = std::chrono::system_clock::now();
+	std::time_t run_time = std::chrono::system_clock::to_time_t(start);
+	logfile << "\n\nRun";
+
+#ifdef CERTI_USE_DISTANCE_MATRIX
+	logfile << " with distance matrix ON ";
+#else
+	logfile << " with distance matrix OFF ";
+#endif
+	logfile << "at time " << std::ctime(&run_time);
+
+	//logfile << endl;
 	// wcout << __func__ << endl;
 	// wcout << my_federate_name << " Time interval is  " << my_time_interval.toString() << endl;
 	// wcout << "Priming " << my_federate_name << endl;
@@ -93,11 +116,14 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	// wcout << "Synchronization OK for " << my_federate_name << endl;
 	
 	int step_count{0};
-	RTI1516fedTime timeGoal{1000.0};
+	RTI1516fedTime timeGoal{100.0};
     // auto time_point = std::chrono::system_clock::now();
 	auto launch_time = std::chrono::system_clock::now();
-    for (int i = 0; my_local_time < timeGoal; i++) {
-		usleep(500*(5 - index));
+    while (my_local_time < timeGoal) {
+		if (index == 0)
+			usleep(500);
+		else if(is_last_federate)
+			usleep(100);
         step();
 
         //if (i % 50 == 0) {
@@ -111,21 +137,25 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	auto now = std::chrono::system_clock::now();
 	wcout << my_federate_name << " time reached after " <<
 		std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
+	logfile  << "Time reached after " <<
+		std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
+
+	//if (isCreator()) {
+		// //  wcout << my_federate_name << " registering the Start sync point" << endl;
+		// register_sync_point(L"Wrapup");
+	// }
+	// synchronize(L"Wrapup");
+	// waitForSynchronization(L"Wrapup");
+	
 	wcout << my_federate_name << " now resigning" << endl;
 
-	if (isCreator()) {
-		// wcout << my_federate_name << " registering the Start sync point" << endl;
-		register_sync_point(L"Wrapup");
-	}
-	synchronize(L"Wrapup");
-	waitForSynchronization(L"Wrapup");
-
-	resignAndDelete();
 }
 
 FederateUnit::~FederateUnit()
-{	
-	//resignAndDelete();
+{
+	logfile << "Median time of " << total_time_waited/(double)stepnumbers << " over " << stepnumbers << " steps" << endl;
+	logfile.close();
+	resignAndDelete();
 }
 
 bool FederateUnit::isCreator() const
@@ -306,8 +336,13 @@ void FederateUnit::step()
 	// wcout << my_federate_name << "request advance to " << time_aux.toString() << endl;
 
 	my_time_granted = false;
+	auto launch_time = std::chrono::high_resolution_clock::now();
 	my_ambassador->timeAdvanceRequest(time_aux);
-
+	auto now = std::chrono::high_resolution_clock::now();
+	auto sum = std::chrono::duration_cast<std::chrono::nanoseconds>(now - launch_time).count();
+	total_time_waited += sum;
+	stepnumbers++;
+	logfile <<  "Step reached after " << sum << " nanoseconds" << endl;
 	waitForTimeAdvanceGrant();
 
 	//wcout << "after wait for grant, time is " << my_local_time.toString() << endl;
