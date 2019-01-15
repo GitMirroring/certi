@@ -38,6 +38,8 @@ public:
     void publishAndSubscribe();
 
     void enableTimeRegulation();
+	
+	void disableTimeRegulation();
 
     void timeConstrainedEnabled(const rti1516e::LogicalTime& theFederateTime) throw(FederateInternalError) override;
 
@@ -165,6 +167,8 @@ private:
     bool my_time_granted{false};
 
     RTI1516fedTimeInterval my_time_interval;
+
+    RTI1516fedTime timeGoal{100};
 
     RTI1516fedTime my_local_time{0.0};
     //     RTI1516fedTime my_last_granted_time{0.0};

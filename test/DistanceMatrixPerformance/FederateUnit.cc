@@ -116,14 +116,13 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	// wcout << "Synchronization OK for " << my_federate_name << endl;
 	
 	int step_count{0};
-	RTI1516fedTime timeGoal{100.0};
     // auto time_point = std::chrono::system_clock::now();
 	auto launch_time = std::chrono::system_clock::now();
     while (my_local_time < timeGoal) {
 		if (index == 0)
-			usleep(500);
+			usleep(5000);
 		else if(is_last_federate)
-			usleep(100);
+			usleep(1000);
         step();
 
         //if (i % 50 == 0) {
@@ -140,12 +139,13 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	logfile  << "Time reached after " <<
 		std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
 
-	//if (isCreator()) {
-		// //  wcout << my_federate_name << " registering the Start sync point" << endl;
-		// register_sync_point(L"Wrapup");
-	// }
-	// synchronize(L"Wrapup");
-	// waitForSynchronization(L"Wrapup");
+	disableTimeRegulation();
+	if (isCreator()) {
+		 //  wcout << my_federate_name << " registering the Start sync point" << endl;
+		 register_sync_point(L"Wrapup");
+	 }
+	 synchronize(L"Wrapup");
+	 waitForSynchronization(L"Wrapup");
 	
 	wcout << my_federate_name << " now resigning" << endl;
 
@@ -264,6 +264,11 @@ void FederateUnit::enableTimeRegulation()
 	}
 }
 
+void FederateUnit::disableTimeRegulation()
+{
+	my_ambassador->disableTimeRegulation();
+}
+
 void FederateUnit::timeConstrainedEnabled(const rti1516e::LogicalTime& theFederateTime) throw(FederateInternalError)
 {
 	//wcout << __func__ << ", time=" << theFederateTime.toString() << endl;
@@ -332,6 +337,10 @@ void FederateUnit::step()
 
 	auto time_aux = RTI1516fedTime{my_local_time};
 	time_aux += my_time_interval;
+	
+	if (time_aux > timeGoal)
+		time_aux = timeGoal;
+	
 
 	// wcout << my_federate_name << "request advance to " << time_aux.toString() << endl;
 
