@@ -119,10 +119,6 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
     // auto time_point = std::chrono::system_clock::now();
 	auto launch_time = std::chrono::system_clock::now();
     while (my_local_time < timeGoal) {
-		if (index == 0)
-			usleep(5000);
-		else if(is_last_federate)
-			usleep(1000);
         step();
 
         //if (i % 50 == 0) {
@@ -358,6 +354,11 @@ void FederateUnit::step()
 
 	auto next_step = RTI1516fedTime{my_local_time};
 	next_step += my_time_interval;
+
+	if (index == 0)
+		usleep(5000);
+	else if(is_last_federate)
+		usleep(1000);
 
 	updateObject(next_step);
 
