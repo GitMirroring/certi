@@ -355,10 +355,14 @@ void FederateUnit::step()
 	auto next_step = RTI1516fedTime{my_local_time};
 	next_step += my_time_interval;
 
-	if (index == 0)
-		usleep(5000);
-	else if(is_last_federate)
+	if(is_last_federate)
+	{
 		usleep(1000);
+	}
+	else
+	{
+		usleep(5000);
+	}
 
 	updateObject(next_step);
 
