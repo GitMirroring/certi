@@ -343,12 +343,12 @@ void FederateUnit::step()
 	my_time_granted = false;
 	auto launch_time = std::chrono::high_resolution_clock::now();
 	my_ambassador->timeAdvanceRequest(time_aux);
+	waitForTimeAdvanceGrant();
 	auto now = std::chrono::high_resolution_clock::now();
 	auto sum = std::chrono::duration_cast<std::chrono::nanoseconds>(now - launch_time).count();
 	total_time_waited += sum;
 	stepnumbers++;
 	logfile <<  "Step reached after " << sum << " nanoseconds" << endl;
-	waitForTimeAdvanceGrant();
 
 	//wcout << "after wait for grant, time is " << my_local_time.toString() << endl;
 
