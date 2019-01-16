@@ -51,6 +51,8 @@ public:
 
     void declare();
 
+    void stepNER();
+
     void step();
 
     void resignAndDelete();

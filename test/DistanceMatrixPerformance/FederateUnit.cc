@@ -315,6 +315,63 @@ void FederateUnit::declare()
 	}
 }
 
+void FederateUnit::stepNER()
+{
+#ifdef TRACE
+	static unsigned int step_count{0};
+	++step_count;
+	//wcout << __func__ << step_count << '\n';
+#endif
+
+	my_time_granted = false;
+
+	//wcout << "time at start is " << my_local_time.toString() << endl;
+
+	my_ambassador->queryLogicalTime(my_local_time);
+
+	//wcout << "after query, time is " << my_local_time.toString() << endl;
+
+	auto target_time = RTI1516fedTime{my_local_time};
+	target_time += my_time_interval;
+
+	do
+	{	
+		my_time_granted = false;
+	
+		if (target_time > timeGoal)
+			target_time = timeGoal;
+
+		auto launch_time = std::chrono::high_resolution_clock::now();
+		
+		logfile << "Attempting to advance from " << my_local_time.getFedTime() << " to " << target_time.getFedTime() << endl;
+
+		my_ambassador->nextMessageRequest(target_time);
+		waitForTimeAdvanceGrant();
+
+		auto now = std::chrono::high_resolution_clock::now();
+		auto sum = std::chrono::duration_cast<std::chrono::nanoseconds>(now - launch_time).count();
+		total_time_waited += sum;
+		stepnumbers++;
+		logfile <<  "Step reached after " << sum << " nanoseconds" << endl;
+		
+		
+		// Get the current time
+		my_ambassador->queryLogicalTime(my_local_time);
+		logfile << "Reached logical time " << my_local_time.getFedTime() << endl;
+
+		if (is_last_federate)
+			usleep(1000);
+		else 
+			usleep(5000);
+
+	}
+	while (!(my_local_time == target_time));
+	auto next_step = RTI1516fedTime{my_local_time};
+	next_step += my_time_interval;
+	updateObject(next_step);
+
+}
+
 void FederateUnit::step()
 {
 #ifdef TRACE
