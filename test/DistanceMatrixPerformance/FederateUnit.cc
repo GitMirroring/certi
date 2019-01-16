@@ -690,7 +690,7 @@ void FederateUnit::reflectAttributeValues(rti1516e::ObjectInstanceHandle theObje
 				{
 					 wcout << "Received a message emitted for time " << received_message << 
 							" but received at time " << my_local_time.getFedTime() << endl;
-					 throw FederateInternalError(L"Time discrepancy within the ");
+					 throw FederateInternalError(L"Time discrepancy within the federate.");
 				}
 			}
 		}
