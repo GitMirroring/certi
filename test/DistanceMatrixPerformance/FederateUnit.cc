@@ -360,7 +360,7 @@ void FederateUnit::stepNER()
 		logfile << "Reached logical time " << my_local_time.getFedTime() << endl;
 
 		if (is_last_federate)
-			usleep(1000);
+			usleep(10000);
 		else 
 			usleep(5000);
 
@@ -414,7 +414,7 @@ void FederateUnit::step()
 
 	if(is_last_federate)
 	{
-		usleep(1000);
+		usleep(10000);
 	}
 	else
 	{
