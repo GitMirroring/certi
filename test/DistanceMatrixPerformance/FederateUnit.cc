@@ -92,11 +92,10 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	waitForSynchronization(L"Init");
 
 	publishAndSubscribe();
-	
-	my_ambassador->enableTimeConstrained();
 
-	if (!is_last_federate)
-		my_ambassador->enableTimeRegulation(my_time_interval);
+
+	my_ambassador->enableTimeConstrained();
+	my_ambassador->enableTimeRegulation(my_time_interval);
 
 	
 	// wcout << my_federate_name << " before initial ticking" << endl;
@@ -104,7 +103,8 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	tick();
 	// wcout << my_federate_name << " after initial ticking" << endl;
 	init();
-	declare();
+	if (index == 0)
+		declare();
 
 	// wcout << "Declaring finished for " << my_federate_name << endl;
 
@@ -120,7 +120,7 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	
 	int step_count{0};
     // auto time_point = std::chrono::system_clock::now();
-	auto launch_time = std::chrono::system_clock::now();
+	// auto launch_time = std::chrono::system_clock::now();
 
 	step();
 
@@ -218,7 +218,7 @@ void FederateUnit::publishAndSubscribe()
 	if (index != 0)
 	{
 	// wcout << my_federate_name << " subscribing to Object" << index - 1 << endl;
-	auto subscription_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1));
+	auto subscription_handle = my_ambassador->getObjectClassHandle(L"Object0");
 
 	AttributeHandleSet attributes;
 	attributes.insert(my_ambassador->getAttributeHandle(subscription_handle, L"Value"));
@@ -226,16 +226,17 @@ void FederateUnit::publishAndSubscribe()
 
 	// wcout << my_federate_name << " got handle " << subscription_handle << endl;
 	}
-	
+	else {
 	// Always publish all the time
 	
 	// wcout << my_federate_name << " publishing Object" << index << endl;
-	auto publish_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index));
+		auto publish_handle = my_ambassador->getObjectClassHandle(L"Object0");
 
-	AttributeHandleSet attributes;
-	attributes.insert(my_ambassador->getAttributeHandle(publish_handle, L"Value"));
-	my_ambassador->publishObjectClassAttributes(publish_handle, attributes);
-	// wcout << my_federate_name << " got handle " << publish_handle << endl;
+		AttributeHandleSet attributes;
+		attributes.insert(my_ambassador->getAttributeHandle(publish_handle, L"Value"));
+		my_ambassador->publishObjectClassAttributes(publish_handle, attributes);
+		// wcout << my_federate_name << " got handle " << publish_handle << endl;
+	}
 
 }
 
@@ -370,12 +371,12 @@ void FederateUnit::stepNER()
 void FederateUnit::step()
 {
 	my_ambassador->queryLogicalTime(my_local_time);
-	if(is_last_federate)
+	if(index != 0)
 	{
 		// Waiting for a computation at 5
 		auto launch_time = std::chrono::system_clock::now();
 		auto time_aux = RTI1516fedTime{my_local_time};
-		my_ambassador->timeAdvanceRequest(RTI1516fedTime{4});
+		my_ambassador->timeAdvanceRequest(RTI1516fedTime{5});
 		waitForTimeAdvanceGrant();
 		auto now = std::chrono::system_clock::now();
 		auto time_waited = std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count();

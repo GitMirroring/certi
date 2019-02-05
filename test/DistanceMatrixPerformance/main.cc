@@ -34,7 +34,7 @@ int main (int argc, char** argv)
 	if (pid > 0)
 	{
 		std::wcout << "Creating federate0" << std::endl;
-		FederateUnit fed(L"DistanceMatrixTesting", 0, false, 2);
+		FederateUnit fed(L"DistanceMatrixTesting", 0, false, 1);
 		return 0;
 	}
 	
@@ -42,7 +42,7 @@ int main (int argc, char** argv)
 	if (pid > 0)
 	{
 		std::wcout << "Creating federate1" << std::endl;
-		FederateUnit fed(L"DistanceMatrixTesting", 1, false, 4);
+		FederateUnit fed(L"DistanceMatrixTesting", 1, false, 6);
 		return 0;
 	}
 	
@@ -50,7 +50,7 @@ int main (int argc, char** argv)
 	if (pid > 0)
 	{
 		std::wcout << "Creating federate2" << std::endl;
-		FederateUnit fed(L"DistanceMatrixTesting", 2, true, 5);
+		FederateUnit fed(L"DistanceMatrixTesting", 2, true, 6);
 		return 0;
 	}
 
