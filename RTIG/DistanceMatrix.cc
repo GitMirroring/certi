@@ -112,6 +112,9 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			Debug(DNULL, pdDebug) << "Adding federate " << federateName << " to the matrix" << endl;
 
 			int index = getFederateIndex(federateName);
+			if (index < 0)
+				throw RTIinternalError("Cannot locate the federate in the matrix distance");
+
 			handleToIndex[federateHandle] = index;	
 			for(int i = 0; i < matrixSize; i++)
 			{
