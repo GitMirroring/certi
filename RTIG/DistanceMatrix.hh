@@ -40,8 +40,6 @@ namespace certi {
 
 		struct cell {
 			int distance; // The distance to the distant federate
-			int selfNullDistance; // If positive, issues a null message to the sending federate at
-								   // current time + selfNullDistance
 			FederateHandle federateHandle;
 			std::string federateName;
 		};
@@ -51,23 +49,22 @@ namespace certi {
 		 * an event produced in a federate can influence another federate.
 		 * When receiving a null message, the RTIG performs a lookup on the matrix and sends the
 		 * appropriate value to each federate.
-		 * A null message can also be issued to the sending federate on behalf of the receiving federate.
+		 * When a value of infinity is present in the matrix, the null message is only sent once
+		 * to prevent the network from being flooded with messages that does not bring new information.
 		 * For instance, if fed2 is sending a null message at time t, then :
 		 * fed1 will receive it at t+5
 		 * fed3 will receive it at t+7
 		 * fed4 will receive it at t+8
-		 * fed2 will receive it at t+8 on behalf of fed3
-		 * fed2 will receive it at t+8 on behalf of fed4
 		 *
 		 *
 		 * The matrix is of the form
 		 *
 		 *
 		 * 			fed1	fed2	fed3	fed4
-		 *	fed1	X/X		2/5		3/5		4/X
-		 *	fed2	5/X		X/X		7/8		8/8
-		 *	fed3	9/X		10/X	X/12	12/12
-		 *	fed4	13/1	14/X	15/X	X/X
+		 *	fed1	X		2		3		4
+		 *	fed2	5		X		7		8
+		 *	fed3	9		10		X		12
+		 *	fed4	13		14		15		X
 		 *
 		 *  with X being the lookahead of the federate.
 		 *
@@ -75,10 +72,10 @@ namespace certi {
 		 *	
 		 *	4
 		 *	fed1;fed2;fed 3;fed4
-		 *	-1 -1 2 5 3 5 4 -1
-		 *	5 -1 -1 -1 7 8 8 8
-		 *	9 -1 10 -1 11 12 12 12
-		 *	13 1 14 -1 15 -1 -1 -1
+		 *	-1 2 3 4
+		 *	5 -1 7 8
+		 *	9 10 11 12 
+		 *	13 14 15 -1
 		 */
 
 
@@ -102,8 +99,6 @@ namespace certi {
 				int getFederateIndex(std::string federateName);
 
 				int getFederateIndex(FederateHandle federateHandle);
-
-				void removeFederate(FederateHandle federateHandle);
 
 				void displayMatrix();
 

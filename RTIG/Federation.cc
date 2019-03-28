@@ -586,22 +586,6 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 	{
 		cell = row[i];
 
-		if(cell->selfNullDistance > 0 && cell->federateHandle  != federate_handle)
-		{
-			// We'll inform the sender (that is, the federate SENDING
-			// the Null Message) that it can already advance
-
-			auto msg = make_unique<NM_Message_Null>();
-			msg->setFederation(federationHandle);
-			msg->setDate(time + cell->selfNullDistance);
-			msg->setFederate(cell->federateHandle);
-
-			Debug(DNULL, pdDebug) << "Send immediately a message back to sender federate " << 
-																					federate_handle << endl;
-
-			messageList.emplace_back(messageForFederate(federate_handle, std::move(msg)));
-		}
-
 		if  (cell->distance > 0 && cell->federateHandle != federate_handle)
 		{
 			
@@ -636,10 +620,6 @@ Responses Federation::removeRegulator(FederateHandle federate_handle)
 
     // It may throw RTIinternalError if Federate was not regulator.
     my_regulators.remove(federate_handle);
-
-#if CERTI_USE_DISTANCE_MATRIX
-	matrix.removeFederate(federate_handle);
-#endif
 
     federate.setRegulator(false);
 
