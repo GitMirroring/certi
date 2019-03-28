@@ -39,7 +39,7 @@ namespace certi {
 	namespace rtig {
 
 		struct cell {
-			int distance; // The distance to the distant federate
+			double distance; // The distance to the distant federate
 			FederateHandle federateHandle;
 			std::string federateName;
 		};

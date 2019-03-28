@@ -73,7 +73,7 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 				{
 					std::getline(ss, stringBuffer, ' ');
 					cell* tmp = new cell();
-					tmp->distance = std::stoi(stringBuffer);
+					tmp->distance = std::stof(stringBuffer);
 					matrix[i][j] = tmp;
 				}
 			}
