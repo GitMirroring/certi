@@ -93,9 +93,7 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 
 	publishAndSubscribe();
 
-
-	my_ambassador->enableTimeConstrained();
-	my_ambassador->enableTimeRegulation(my_time_interval);
+	enableTimeRegulation();
 
 	
 	// wcout << my_federate_name << " before initial ticking" << endl;
@@ -103,8 +101,7 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	tick();
 	// wcout << my_federate_name << " after initial ticking" << endl;
 	init();
-	if (index == 0)
-		declare();
+	declare();
 
 	// wcout << "Declaring finished for " << my_federate_name << endl;
 
@@ -120,15 +117,23 @@ FederateUnit::FederateUnit(const std::wstring federation_name, int index, bool i
 	
 	int step_count{0};
     // auto time_point = std::chrono::system_clock::now();
-	// auto launch_time = std::chrono::system_clock::now();
+	auto launch_time = std::chrono::system_clock::now();
+    while (my_local_time < timeGoal) {
+        step();
 
-	step();
+        //if (i % 50 == 0) {
+            //auto now = std::chrono::system_clock::now();
+            //wcout << my_federate_name << " steps per second: "
+                  //<< 5.0e11 / std::chrono::duration_cast<std::chrono::nanoseconds>(now - time_point).count() << endl;
+            //time_point = now;
+        //}
+    }
 
-	//auto now = std::chrono::system_clock::now();
-	//wcout << my_federate_name << " time reached after " <<
-		//std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
-	//logfile  << "Time reached after " <<
-		//std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
+	auto now = std::chrono::system_clock::now();
+	wcout << my_federate_name << " time reached after " <<
+		std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
+	logfile  << "Time reached after " <<
+		std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count() << " milliseconds" << endl;
 
 	disableTimeRegulation();
 	if (isCreator()) {
@@ -218,7 +223,7 @@ void FederateUnit::publishAndSubscribe()
 	if (index != 0)
 	{
 	// wcout << my_federate_name << " subscribing to Object" << index - 1 << endl;
-	auto subscription_handle = my_ambassador->getObjectClassHandle(L"Object0");
+	auto subscription_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index - 1));
 
 	AttributeHandleSet attributes;
 	attributes.insert(my_ambassador->getAttributeHandle(subscription_handle, L"Value"));
@@ -226,17 +231,16 @@ void FederateUnit::publishAndSubscribe()
 
 	// wcout << my_federate_name << " got handle " << subscription_handle << endl;
 	}
-	else {
+	
 	// Always publish all the time
 	
 	// wcout << my_federate_name << " publishing Object" << index << endl;
-		auto publish_handle = my_ambassador->getObjectClassHandle(L"Object0");
+	auto publish_handle = my_ambassador->getObjectClassHandle(L"Object" + std::to_wstring(index));
 
-		AttributeHandleSet attributes;
-		attributes.insert(my_ambassador->getAttributeHandle(publish_handle, L"Value"));
-		my_ambassador->publishObjectClassAttributes(publish_handle, attributes);
-		// wcout << my_federate_name << " got handle " << publish_handle << endl;
-	}
+	AttributeHandleSet attributes;
+	attributes.insert(my_ambassador->getAttributeHandle(publish_handle, L"Value"));
+	my_ambassador->publishObjectClassAttributes(publish_handle, attributes);
+	// wcout << my_federate_name << " got handle " << publish_handle << endl;
 
 }
 
@@ -370,40 +374,54 @@ void FederateUnit::stepNER()
 
 void FederateUnit::step()
 {
+#ifdef TRACE
+	static unsigned int step_count{0};
+	++step_count;
+	//wcout << __func__ << step_count << '\n';
+#endif
+
+	my_time_granted = false;
+
+	//wcout << "time at start is " << my_local_time.toString() << endl;
+
 	my_ambassador->queryLogicalTime(my_local_time);
-	if(index != 0)
+
+	//wcout << "after query, time is " << my_local_time.toString() << endl;
+
+	auto time_aux = RTI1516fedTime{my_local_time};
+	time_aux += my_time_interval;
+	
+	if (time_aux > timeGoal)
+		time_aux = timeGoal;
+	
+
+	// wcout << my_federate_name << "request advance to " << time_aux.toString() << endl;
+
+	my_time_granted = false;
+	auto launch_time = std::chrono::high_resolution_clock::now();
+	my_ambassador->timeAdvanceRequest(time_aux);
+	waitForTimeAdvanceGrant();
+	auto now = std::chrono::high_resolution_clock::now();
+	auto sum = std::chrono::duration_cast<std::chrono::nanoseconds>(now - launch_time).count();
+	total_time_waited += sum;
+	stepnumbers++;
+	logfile <<  "Step reached after " << sum << " nanoseconds" << endl;
+
+	//wcout << "after wait for grant, time is " << my_local_time.toString() << endl;
+
+	auto next_step = RTI1516fedTime{my_local_time};
+	next_step += my_time_interval;
+
+	if(is_last_federate)
 	{
-		// Waiting for a computation at 5
-		auto launch_time = std::chrono::system_clock::now();
-		auto time_aux = RTI1516fedTime{my_local_time};
-		my_ambassador->timeAdvanceRequest(RTI1516fedTime{5});
-		waitForTimeAdvanceGrant();
-		auto now = std::chrono::system_clock::now();
-		auto time_waited = std::chrono::duration_cast<std::chrono::milliseconds>(now - launch_time).count();
-
-		my_ambassador->queryLogicalTime(my_local_time);
-
-		wcout << my_federate_name << " waited " << time_waited << " milliseconds before time " << my_local_time.getFedTime() << endl;
-		// Time advance granted, we process on to the computation
-		sleep(2);
+		usleep(10000);
 	}
 	else
 	{
-		my_ambassador->timeAdvanceRequest(RTI1516fedTime{1});
-
-		waitForTimeAdvanceGrant();
-	
-		my_ambassador->queryLogicalTime(my_local_time);
-		wcout << my_federate_name << " regulating federate reached time " << my_local_time.getFedTime() << endl;
-
-		// Process the event at 1. It takes 2 seconds
-		sleep(2);
-		
-		my_ambassador->timeAdvanceRequest(RTI1516fedTime{5});
-		waitForTimeAdvanceGrant();
-
-		sleep(2);
+		usleep(5000);
 	}
+
+	updateObject(next_step);
 
 }
 

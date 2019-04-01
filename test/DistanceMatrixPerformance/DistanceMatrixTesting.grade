@@ -1,5 +1,7 @@
-3
-federate0;federate1;federate2
--1 1 9
-9 -1 9 
-9 9 -1
+5
+federate0;federate1;federate2;federate3;federate4
+-1 5 9 12 14
+15 -1 4 7 9
+15 15 -1 3 5
+15 15 15 -1 2 
+15 15 15 15 -1
