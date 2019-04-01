@@ -96,6 +96,10 @@ namespace certi {
 
 				cell** getDistanceForFederate(FederateHandle federateHandle);
 
+				bool federateAlreadySentInfinity(FederateHandle federateHandle);
+
+				void setFederateHasSentInfinity(FederateHandle federateHandle);
+
 				int getFederateIndex(std::string federateName);
 
 				int getFederateIndex(FederateHandle federateHandle);
@@ -109,6 +113,9 @@ namespace certi {
 
 				// The distance matrix
 				cell*** matrix;
+
+				// The array keeping track of sent null messages
+				bool* nullSentFrom;
 
 				// From federate name to index
 				std::map<std::string, int> nameToIndex;

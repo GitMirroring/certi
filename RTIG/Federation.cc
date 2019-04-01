@@ -577,6 +577,7 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 	}
 
 	std::vector<messageForFederate> messageList;
+	bool infAlreadySent = matrix.federateAlreadySentInfinity(federate_handle);
 	cell** row = matrix.getDistanceForFederate(federate_handle);
 	cell* cell;
 	auto federationHandle = my_handle.get();
@@ -585,8 +586,10 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 	for (int i = 0; i < size; i++)
 	{
 		cell = row[i];
-
-		if  (cell->distance > 0 && cell->federateHandle != federate_handle)
+		
+		// Send only if (it's not the infinite OR infinite have not been sent yet) AND it's not self-sent
+		if  ((cell->distance != std::numeric_limits<double>::infinity() || !infAlreadySent) &&
+																	cell->federateHandle != federate_handle)
 		{
 			
 			auto msg = make_unique<NM_Message_Null>();
@@ -599,6 +602,9 @@ Responses Federation::updateRegulator(FederateHandle federate_handle,
 			messageList.emplace_back(messageForFederate(cell->federateHandle, std::move(msg)));
 		}
 	}
+	// After this step, the infinity messages have already been sent; we rescind their use
+	if (!infAlreadySent)
+		matrix.setFederateHasSentInfinity(federate_handle);
 
 	Responses responses;
 	auto resp = respondToNullMessageWithDistanceMatrix(std::move(messageList));

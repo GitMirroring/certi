@@ -25,6 +25,7 @@
 #include <fstream>
 #include <vector>
 #include <string>
+#include <algorithm>
 #include <map>
 #include <iostream>
 #include <cstring>
@@ -73,12 +74,28 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 				{
 					std::getline(ss, stringBuffer, ' ');
 					cell* tmp = new cell();
-					tmp->distance = std::stof(stringBuffer);
+					auto readValue  = std::stof(stringBuffer);
+					// A negative value pictures the infinity
+					if (readValue <= 0)
+					{
+						tmp->distance = std::numeric_limits<double>::infinity();
+					}
+					else 
+					{
+						tmp->distance = readValue;
+					}
+
+					// Place the cell on the matrix
 					matrix[i][j] = tmp;
 				}
 			}
 
 			graphFile.close();
+
+			//Finally, initialize the null array
+			nullSentFrom = new bool[matrixSize];
+			std::fill_n(nullSentFrom, matrixSize, false);
+			
 		}
 
 		DistanceMatrix::~DistanceMatrix()
@@ -92,6 +109,8 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			}
 
 			delete[] matrix;
+
+			delete[] nullSentFrom;
 		}
 
 		cell** DistanceMatrix::getDistanceForFederate(FederateHandle federateHandle)
@@ -99,6 +118,15 @@ static PrettyDebug DNULL("RTIG_NULLMSG", "[RTIG NULL MSG]");
 			return matrix[getFederateIndex(federateHandle)];
 		}
 
+		bool DistanceMatrix::federateAlreadySentInfinity(FederateHandle federateHandle)
+		{
+			return nullSentFrom[getFederateIndex(federateHandle)];
+		}
+
+		void DistanceMatrix::setFederateHasSentInfinity(FederateHandle federateHandle)
+		{
+			nullSentFrom[getFederateIndex(federateHandle)] = true;
+		}
 
 		void DistanceMatrix::addFederate(FederateHandle federateHandle,
 				string federateName)
