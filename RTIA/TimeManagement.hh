@@ -149,9 +149,15 @@ public:
      */
     bool _tick_multiple; // process multiple callbacks
     bool _tick_result; // tick() return value
+    bool _tick_1callback_received; 
+    
+    bool _0_to_tmin;
+    bool _tmin_to_tmax;
+    bool _0_to_tmax;
 
     TickTime _tick_timeout;
     TickTime _tick_max_tick;
+    TickTime _select_timeout;
     uint64_t _tick_clock_start;
     /**
      * Is asynchronous delivery enabled/disabled.

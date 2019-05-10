@@ -90,9 +90,20 @@ void RTIA::execute()
                 // blocking tick() waits for an event to come: block until RTIA or federate message comes, or timeout expires
                 if (tm._tick_timeout != std::numeric_limits<double>::infinity() && tm._tick_timeout < LONG_MAX) {
                     struct timeval timev;
-                    timev.tv_sec = int(tm._tick_timeout);
-                    timev.tv_usec = int((tm._tick_timeout - timev.tv_sec) * 1000000.0);
-
+                    if (tm._0_to_tmin && !tm._tmin_to_tmax && !tm._0_to_tmax)
+                    {
+						tm._select_timeout = tm._tick_timeout - (1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start, my_clock->getCurrentTicksValue()));
+					}
+                    else if(!tm._0_to_tmin && tm._tmin_to_tmax && !tm._0_to_tmax)
+                    {
+						tm._select_timeout = tm._tick_max_tick - (1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start, my_clock->getCurrentTicksValue()));
+					}
+					else if (!tm._0_to_tmin && !tm._tmin_to_tmax && tm._0_to_tmax)
+                    {
+						tm._select_timeout = tm._tick_timeout - (1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start, my_clock->getCurrentTicksValue()));
+					}
+					timev.tv_sec = int(tm._select_timeout);
+					timev.tv_usec = int((tm._select_timeout - timev.tv_sec) * 1000000.0);
                     comm.readMessage(result, &msgFromRTIG, &msgFromFederate, &timev);
                 }
                 else {

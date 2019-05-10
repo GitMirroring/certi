@@ -1163,11 +1163,14 @@ void RTIA::chooseFederateProcessing(Message* request, Message* answer, Exception
 
         tm._tick_multiple = TRq->getMultiple();
         tm._tick_result = false; // default return value
+		tm._tick_1callback_received = false;
 
         if (TRq->getMinTickTime() >= 0.0) {
             tm._tick_timeout = TRq->getMinTickTime();
-            tm._tick_max_tick = TRq->getMaxTickTime();
+            tm._select_timeout = TRq->getMinTickTime();
+            tm._tick_max_tick = TRq->getMaxTickTime(); 
             tm._tick_clock_start = my_clock->getCurrentTicksValue();
+            tm._0_to_tmin = tm._tmin_to_tmax = tm._0_to_tmax = false;
             tm._tick_state = TimeManagement::TICK_BLOCKING;
         }
         else {
@@ -1250,56 +1253,80 @@ void RTIA::processOngoingTick()
     while (1) {
         switch (tm._tick_state) {
         case TimeManagement::TICK_BLOCKING:
-            /*
+			/*
 			 * blocking tick() waits for an event to come:
 			 * try to evoke a single callback
 			 * the tm.tick(exc) will update _tick_state
 			 */
-            tm._tick_result = tm.tick(exc);
-            // if a callback has not been evoked
-            if (tm._tick_state != TimeManagement::TICK_NEXT)
-                return; // keep waiting
-        // else goto TICK_NEXT
-        // NO break;
+			tm._tick_result = tm.tick(exc);
+			// if a callback has not been evoked
+			if (tm._tick_state != TimeManagement::TICK_NEXT)
+				return; // keep waiting
+			// else goto TICK_NEXT
+			// NO break;
 
         case TimeManagement::TICK_NEXT:
-            /* a callback was evoked decide how to continue */
-            if (tm._tick_result && tm._tick_multiple
-                && 1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start) < tm._tick_max_tick) {
-                tm._tick_state = TimeManagement::TICK_CALLBACK;
-            }
-            else {
-                tm._tick_state = TimeManagement::TICK_RETURN;
-            }
-            /* Unconditional return */
-            return;
+			/* a callback was evoked decide how to continue */
+			if (tm._tick_1callback_received 
+				&& tm._tick_multiple
+				&& 1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start) < tm._tick_timeout)
+			{
+				tm._0_to_tmin = true;
+				tm._tick_state = TimeManagement::TICK_BLOCKING;
+				
+			break;
+			}
+			else if (!tm._tick_1callback_received 
+				&& !tm._tick_multiple
+				&& 1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start) < tm._tick_timeout)	
+			{
+				tm._0_to_tmax = true;
+				tm._tick_state = TimeManagement::TICK_BLOCKING;
+			}
+			else 
+			{
+				tm._tick_state = TimeManagement::TICK_RETURN;
+			}
+			/* Unconditional return */
+			return;
 
         case TimeManagement::TICK_CALLBACK:
-            /* tick() waits until a federate callback finishes
+			/* tick() waits until a federate callback finishes
 			 *   try to evoke a single callback
 			 */
-            tm._tick_result = tm.tick(exc);
-            // if a callback has been evoked
-            if (tm._tick_state == TimeManagement::TICK_NEXT)
-                break; // goto TICK_NEXT
-        // else goto TICK_RETURN
-        // NO break;
+			tm._tick_result = tm.tick(exc);
+			// if a callback has been evoked
+			if (tm._tick_state == TimeManagement::TICK_NEXT)
+				break; // goto TICK_NEXT
+			// else goto TICK_RETURN
+			// NO break;
 
-        case TimeManagement::TICK_RETURN: {
-            M_Tick_Request msg_ack;
-            /* send TICK_REQUEST response
-			 */
-            if (exc != Exception::Type::RTIinternalError)
-                msg_ack.setException(exc);
-            // terminate __tick() call in the federate
-            msg_ack.setMultiple(tm._tick_result);
-            msg_ack.setMinTickTime(0); // unused
-            msg_ack.setMaxTickTime(0); // unused
-            comm.requestFederateService(&msg_ack);
-
-            tm._tick_state = TimeManagement::NO_TICK;
-        }
-            return;
+        case TimeManagement::TICK_RETURN:
+			if (!tm._tick_1callback_received 
+			&& tm._tick_multiple
+			&& 1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start) > tm._tick_timeout
+			&& 1e-9 * my_clock->getDeltaNanoSecond(tm._tick_clock_start) < tm._tick_max_tick)
+			{
+				tm._0_to_tmin = false;
+				tm._tmin_to_tmax = true;
+				tm._tick_state = TimeManagement::TICK_BLOCKING;
+				break;
+			}
+			else
+			{
+				M_Tick_Request msg_ack;
+				/* send TICK_REQUEST response
+				 */
+				if (exc != Exception::Type::RTIinternalError)
+					msg_ack.setException(exc);
+				// terminate __tick() call in the federate
+				msg_ack.setMultiple(tm._tick_result);
+				msg_ack.setMinTickTime(0); // unused
+				msg_ack.setMaxTickTime(0); // unused
+				comm.requestFederateService(&msg_ack);
+				tm._tick_state = TimeManagement::NO_TICK;
+			}
+			return;
 
         default:
             std::cerr << "Unknown state: " << tm._tick_state << std::endl;

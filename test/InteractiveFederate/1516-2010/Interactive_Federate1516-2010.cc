@@ -5,6 +5,9 @@
 #include <string.h>
 #include <cstdlib>
 #include <sstream>
+#include <time.h>
+#include <limits>
+
  
 #include <RTI/RTI1516.h>
 #include <RTI/Enums.h>
@@ -63,6 +66,10 @@ public:
 
   void
   callTICK ();
+  void
+  callEC ();
+  void
+  callEMC ();
   void
   callGetObjClassHandle ();
   void
@@ -326,6 +333,11 @@ private:
     theTime;
   RTI1516fedTimeInterval
     lookahead;
+    
+	// For tick time measurements
+	timespec _TimeStamp, _TimeStamp_old;
+	timespec _ExecutionTime;
+	double _TotalRealTimeMs;
 };
 
 
@@ -335,7 +347,9 @@ private:
 Federe_Interactif::Federe_Interactif ()throw ():rtiAmb (0), fedHandle (), theTime (0.0),
 lookahead (1.0)
 {
-
+	memset(&_TimeStamp, 0, sizeof(timespec));
+	memset(&_TimeStamp_old, 0, sizeof(timespec));
+	memset(&_ExecutionTime, 0, sizeof(timespec));
 }
 
 //méthode
@@ -426,6 +440,10 @@ main (int argc, char **argv)
 	print_menu ();
       else if (commande == "t")
 	myInteractifFederate->callTICK ();	//*
+	else if (commande == "ec")
+	myInteractifFederate->callEC ();	
+	else if (commande == "emc")
+	myInteractifFederate->callEMC ();	
       else if (commande == "getoch")
 	myInteractifFederate->callGetObjClassHandle ();
       else if (commande == "getocn")
@@ -611,8 +629,65 @@ Federe_Interactif::callTICK ()
   //wcout << endl << "t=" << tps->toString() << " : -----> tick" << endl;
   wcout << endl << "t=" << this->theTime.
     toString () << " : -----> tick" << endl;
-  rtiAmb->evokeCallback (0.1);
-  //rtiAmb->evokeMultipleCallbacks(0.0, 1.0);
+	clock_gettime(CLOCK_MONOTONIC, &_TimeStamp_old);
+  rtiAmb->evokeCallback (1.0);
+  //rtiAmb->evokeMultipleCallbacks(10.0, 100.0);
+  clock_gettime(CLOCK_MONOTONIC, &_TimeStamp);
+	if ((_TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec)<0) 
+	{  
+		_ExecutionTime.tv_sec = _TimeStamp.tv_sec-_TimeStamp_old.tv_sec-1;  
+		_ExecutionTime.tv_nsec = 1000000000+_TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec;  
+	} 
+	else 
+	{  
+		_ExecutionTime.tv_sec = _TimeStamp.tv_sec-_TimeStamp_old.tv_sec;  
+		_ExecutionTime.tv_nsec = _TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec;  
+	} 
+	wcout << L" Time spent in tick loop = " << _ExecutionTime.tv_sec << L" sec and " << _ExecutionTime.tv_nsec << L" nsec" << endl;
+}
+
+void
+Federe_Interactif::callEC ()
+{
+	wcout << endl << "ec = " << this->theTime.
+	toString () << " : -----> evokeCallback(5 sec)" << endl;
+	clock_gettime(CLOCK_MONOTONIC, &_TimeStamp_old);
+	rtiAmb->evokeCallback (5.0);
+	clock_gettime(CLOCK_MONOTONIC, &_TimeStamp);
+	if ((_TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec)<0) 
+	{  
+		_ExecutionTime.tv_sec = _TimeStamp.tv_sec-_TimeStamp_old.tv_sec-1;  
+		_ExecutionTime.tv_nsec = 1000000000+_TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec;  
+	} 
+	else 
+	{  
+		_ExecutionTime.tv_sec = _TimeStamp.tv_sec-_TimeStamp_old.tv_sec;  
+		_ExecutionTime.tv_nsec = _TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec;  
+	} 
+	wcout << L" Time spent in evokeCallback loop = " << _ExecutionTime.tv_sec << L" sec and " << _ExecutionTime.tv_nsec << L" nsec" << endl;
+}
+
+void
+Federe_Interactif::callEMC ()
+{
+
+	//wcout << endl << "t=" << tps->toString() << " : -----> tick" << endl;
+	wcout << endl << "emc = " << this->theTime.
+	toString () << " : -----> evokeMultipleCallback(5 sec, 20 sec)" << endl;
+	clock_gettime(CLOCK_MONOTONIC, &_TimeStamp_old);
+	rtiAmb->evokeMultipleCallbacks(5.0, 20.0);
+	clock_gettime(CLOCK_MONOTONIC, &_TimeStamp);
+	if ((_TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec)<0) 
+	{  
+		_ExecutionTime.tv_sec = _TimeStamp.tv_sec-_TimeStamp_old.tv_sec-1;  
+		_ExecutionTime.tv_nsec = 1000000000+_TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec;  
+	} 
+	else 
+	{  
+		_ExecutionTime.tv_sec = _TimeStamp.tv_sec-_TimeStamp_old.tv_sec;  
+		_ExecutionTime.tv_nsec = _TimeStamp.tv_nsec-_TimeStamp_old.tv_nsec;  
+	} 
+	wcout << L" Time spent in evokeCallback loop = " << _ExecutionTime.tv_sec << L" sec and " << _ExecutionTime.tv_nsec << L" nsec" << endl;
 }
 
 //getObjectClassHandle

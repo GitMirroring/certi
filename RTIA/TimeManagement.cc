@@ -721,6 +721,7 @@ void TimeManagement::timeAdvanceGrant(FederationTime logical_time, Exception::Ty
     }
 
     _tick_state = TICK_NEXT; // indicate the callback was processed
+    _tick_1callback_received = true;
 
     comm->requestFederateService(&req);
 
@@ -755,6 +756,7 @@ bool TimeManagement::executeFederateService(NetworkMessage& msg)
     Debug(D, pdRequest) << "Execute federate service: Type " << static_cast<int>(msg.getMessageType()) << std::endl;
 
     _tick_state = TICK_NEXT; // indicate the callback was processed
+    _tick_1callback_received = true;
 
     switch (msg.getMessageType()) {
     case NetworkMessage::Type::FEDERATION_SYNCHRONIZED:
