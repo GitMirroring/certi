@@ -1100,13 +1100,13 @@ Responses Federation::publishObject(FederateHandle federate_handle,
             publishers.insert(begin(attributePublishers), end(attributePublishers));
         }
 
-        // notify all publishers
+        // notify all publishers ? only itself
         std::set<FederateHandle> federate_set;
         for (const auto& pub : publishers) {
             if (my_mom && pub == my_mom->getHandle()) {
                 continue;
             }
-            if (getFederate(pub).isClassRelevanceAdvisorySwitch()) {
+            if ((getFederate(pub).isClassRelevanceAdvisorySwitch()) && (pub == federate_handle)){
                 federate_set.insert(pub);
             }
         }
@@ -1183,7 +1183,7 @@ Responses Federation::subscribeObject(FederateHandle federate,
         // get object class from object class handle
         ObjectClass* objectClass = my_root_object->ObjectClasses->getObjectFromHandle(object);
 
-        // get publishers of attributes
+        // get publishers and subscribers of attributes
         ObjectClassAttribute::PublishersList_t publishers;
 
         // get attributes of object class
@@ -1193,11 +1193,12 @@ Responses Federation::subscribeObject(FederateHandle federate,
             auto attributePublishers = pair.second->getPublishers();
             publishers.insert(begin(attributePublishers), end(attributePublishers));
         }
+        
 
-        // notify all publishers
+        // notify all publishers but not itself
         std::set<FederateHandle> federate_set;
         for (const auto& pub : publishers) {
-            if (my_mom && pub == my_mom->getHandle()) {
+            if ((my_mom && pub == my_mom->getHandle()) || (pub == federate)) {
                 continue;
             }
             if (getFederate(pub).isClassRelevanceAdvisorySwitch()) {
