@@ -134,7 +134,13 @@ public:
   void
   callNMR ();
   void
+  callEAD ();
+  void
   callQLT (); 
+  void
+  callQGALT ();
+  void
+  callQL ();
   void
   callCIOT ();
 
@@ -512,15 +518,18 @@ main (int argc, char **argv)
       //else if (commande=="tara") myInteractifFederate->callTARA();
       else if (commande == "nmr")
 	myInteractifFederate->callNMR ();
+	  else if (commande == "ead")
+	myInteractifFederate->callEAD ();
       else if (commande == "qlt")
 	myInteractifFederate->callQLT ();	
+	  else if (commande == "qgalt")
+	myInteractifFederate->callQGALT ();
+	  else if (commande == "ql")
+	myInteractifFederate->callQL ();
       //else if (commande=="nera") myInteractifFederate->callNERA();
-      //else if (commande=="ead") myInteractifFederate->callEAD();
       //else if (commande=="dad") myInteractifFederate->callDAD();
-      //else if (commande=="qlbts") myInteractifFederate->callQLBTS();
       //else if (commande=="qmnet") myInteractifFederate->callQMNET();
       //else if (commande=="ml") myInteractifFederate->callML();
-      //else if (commande=="ql") myInteractifFederate->callQL();
       //else if (commande=="ciot") myInteractifFederate->callCIOT();
       else
 	cout << " commande inconnue " << endl;
@@ -609,7 +618,10 @@ print_menu (void)
 	  cout << "etr => Enable Time Regulator" << endl;
 	  cout << "tar => Time Advance Request" << endl;
 	  cout << "nmr => Next Message Request" << endl;
-	  cout << "qlt => Query Logical Time" << endl;	  
+	  cout << "ead => Enable Asunchronous Delivery" << endl;
+	  cout << "qlt => Query Logical Time" << endl;	
+	  cout << "qgalt => Query Geatest Available Logical Time" << endl;  
+	  cout << "ql => QueryLookahead" << endl;
 	  cout << ".. => ..." << endl;
 	  break;
 
@@ -2011,22 +2023,23 @@ void callNERA (void)
        cout << "nextEventRequestAvailable a echoue" << endl;
 }*/
 
-/*// enableAsynchronousDelivery
-void callEAD (void)
+// enableAsynchronousDelivery
+void 
+Federe_Interactif::callEAD (void)
 {
     int test = 1;
     try {
-       myFedere_Interactif->enableAsynchronousDelivery();
+       rtiAmb->enableAsynchronousDelivery();
     }
     catch (rti1516e::Exception& e) {
         test = 0;
-        cout << "catch " << e._name << " reason " << e._reason << endl;
+        std::wcerr << L"* Error : " << e.what () << std::endl;
     }
     if (test)
        cout << "asynchronous delivery enabled" << endl;
     else
        cout << "enableAsynchronousDelivery has failed" << endl;
-}*/
+}
 
 /*// disableAsynchronousDelivery
 void callDAD (void)
@@ -2065,22 +2078,24 @@ Federe_Interactif::callQLT (void)
 }
 
 
-/*// queryLBTS
-void callQLBTS (void)
+/// queryGALT
+void 
+Federe_Interactif::callQGALT (void)
 {
     int test = 1;
+    RTI1516fedTime t{0.0};
     try {
-       myFedere_Interactif->queryLBTS(ft);
+       rtiAmb->queryGALT(t);
     }
     catch (rti1516e::Exception& e) {
         test = 0;
-        cout << "catch " << e._name << " reason " << e._reason << endl;
+        std::wcerr << L"* Error : " << e.what () << std::endl; 
     }
     if (test)
-       cout << endl << "LBTS=" << ft.getTime() << endl;
+       cout << endl << "GALT=" << t.getFedTime() << endl;
     else
-       cout << "queryLBTS has failed" << endl;
-}*/
+       cout << "queryGALT has failed" << endl;
+}
 
 /*// queryMinNextEventTime
 void callQMNET (void)
@@ -2119,22 +2134,25 @@ void callML (void)
        cout << "modifyLookahead has failed" << endl;
 }*/
 
-/*// queryLookahead
-void callQL (void)
+// queryLookahead
+void
+Federe_Interactif::callQL (void)
 {
     int test = 1;
+    RTI1516fedTimeInterval ti{0.0};   
     try {
-       myFedere_Interactif->queryLookahead(ft);
+       rtiAmb->queryLookahead(ti);
     }
     catch (rti1516e::Exception& e) {
         test = 0;
-        cout << "catch " << e._name << " reason " << e._reason << endl;
+        std::wcerr << L"* Error : " << e.what () << std::endl;        
     }
     if (test)
-       cout << endl << "Lookahead=" << ft.getTime() << endl;
+       cout << endl << "Lookahead=" << ti.getInterval() << endl;
+       
     else
        cout << "queryLookahead has failed" << endl;
-}*/
+}
 
 /*// changeInteractionOrderType
 void Federe_Interactif::callCIOT ()

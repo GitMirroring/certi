@@ -1869,7 +1869,7 @@ void RTI1516ambassador::modifyLookahead(rti1516e::LogicalTimeInterval const& /*t
 }
 
 // 8.20
-void RTI1516ambassador::queryLookahead(rti1516e::LogicalTimeInterval& /*interval*/) throw(
+void RTI1516ambassador::queryLookahead(rti1516e::LogicalTimeInterval& theInterval/*interval*/) throw(
     rti1516e::TimeRegulationIsNotEnabled,
     rti1516e::FederateNotExecutionMember,
     rti1516e::SaveInProgress,
@@ -1878,7 +1878,12 @@ void RTI1516ambassador::queryLookahead(rti1516e::LogicalTimeInterval& /*interval
     rti1516e::RTIinternalError)
 {
     /* TODO */
-    throw rti1516e::RTIinternalError(L"Not yet implemented");
+    M_Query_Lookahead req, rep;
+    
+    p->executeService(&req, &rep);
+    
+    certi_cast<RTI1516fedTimeInterval>()(theInterval) = rep.getLookahead();
+
 }
 
 // 8.21
