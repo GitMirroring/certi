@@ -98,6 +98,10 @@ public:
   void
   callRFE ();
   void
+  callRFSP ();
+  void
+  callSPA ();
+  void
   callPOCA ();
   void
   callUOC ();
@@ -146,6 +150,27 @@ public:
 
 
   // CALLBACKS
+  // Federation management
+  void 
+  synchronizationPointRegistrationSucceeded (std::wstring const & label)
+  throw (rti1516e::FederateInternalError)
+  {
+      wcout << endl << "     <----- synchronizationPointRegistrationSucceeded label =  "
+     << label << endl;
+  } 
+  void announceSynchronizationPoint(const std::wstring& label, const rti1516e::VariableLengthData& theUserSuppliedTag) 
+  throw(rti1516e::FederateInternalError)
+  {
+	wcout << endl << "     <----- announceSynchronizationPoint label =  "
+     << label << " tag = " <<  (char *) theUserSuppliedTag.data() << endl;
+  }
+  void federationSynchronized(const std::wstring& label,
+                              const rti1516e::FederateHandleSet& /*failedToSyncSet*/) 
+  throw(rti1516e::FederateInternalError)
+  {
+	 wcout << endl << "     <----- federationSynchronized label =  "
+           << label << endl; 
+  }
   // Declaration management
   void 
   startRegistrationForObjectClass (rti1516e::ObjectClassHandle theClass) 
@@ -481,6 +506,10 @@ main (int argc, char **argv)
 	myInteractifFederate->callJFE (argv[1]);
       else if (commande == "rfe")
 	myInteractifFederate->callRFE ();
+	  else if (commande == "rfsp")
+	myInteractifFederate->callRFSP ();
+	  else if (commande == "spa")
+	myInteractifFederate->callSPA ();
       else if (commande == "poca")
 	myInteractifFederate->callPOCA ();
       else if (commande == "uoc")
@@ -588,7 +617,9 @@ print_menu (void)
 	  cout << "cfe => create federation execution" << endl;
 	  cout << "dfe => destroy federation execution" << endl;
 	  cout << "jfe => join federation execution" << endl;
-	  cout << "rfe => resign federation execution\n\n" << endl;
+	  cout << "rfe => resign federation execution" << endl;
+	  cout << "rfsp => Register Federation Synchronization Point" << endl;
+	  cout << "rfsp => Sunchronization Point Achieved\n\n" << endl;
 	  break;
 
 	case 3:
@@ -1298,6 +1329,57 @@ Federe_Interactif::callRFE ()
 
 }
 
+// registerFederationSynchronizationPoint
+void
+Federe_Interactif::callRFSP ()
+{
+  cout << "=>registerFederationSynchronizationPoint" << endl;
+  bool test = true;
+  std::wstring label(L"synchro");
+  std::wstring tag(L"un tag");
+  try
+  {
+    rtiAmb->
+      registerFederationSynchronizationPoint (label, 
+                                             {tag.c_str(), tag.size()});                                         
+  }
+  catch (rti1516e::Exception & e)
+  {
+    test = false;
+    std::wcerr << L"* Error : " << e.what () << std::endl;
+  }
+
+  if (test)
+    std::cout << "* registered Federation Synchronization Point \n" << std::endl;
+  else
+    std::cout << "* not registered Federation Synchronization Point\n" << std::endl;
+
+}
+
+// synchronizationPointAchieved
+void
+Federe_Interactif::callSPA ()
+{
+  cout << "=>synchronizationPointAchieved" << endl;
+  bool test = true;
+  std::wstring label(L"synchro");
+  try
+  {
+    rtiAmb->
+      synchronizationPointAchieved (label, NULL);                                         
+  }
+  catch (rti1516e::Exception & e)
+  {
+    test = false;
+    std::wcerr << L"* Error : " << e.what () << std::endl;
+  }
+
+  if (test)
+    std::cout << "* achieved Synchronization Point \n" << std::endl;
+  else
+    std::cout << "* not achieved Synchronization Point\n" << std::endl;
+
+}
 /*************************************************************************************************
 ********************************* DECLARATION MANAGEMENT *****************************************
 *************************************************************************************************/
