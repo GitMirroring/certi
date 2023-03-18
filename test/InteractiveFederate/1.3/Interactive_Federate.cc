@@ -27,6 +27,7 @@ public:
   RTI::ObjectClassHandle Federation_InteractiveID;
   RTI::AttributeHandle numbID;
   RTI::ObjectHandle objInstID_numb;
+  RTI::ObjectHandle remote_objInstID_numb;
 
   int numb;
 
@@ -53,7 +54,7 @@ private:
    {
 	  cout << "discoverObjectInstance -<" << theObjectName << ">- ObjectHandle = "
 		   << theObject << " now wait for the other federate updateAttributeValues" << endl;
-	  objInstID_numb = theObject;
+	  remote_objInstID_numb = theObject;   // the memory for only one remote object
 
    } 
    
@@ -169,7 +170,7 @@ void callSIC (void);
 void callPOC (void);
 void callSOCA (void);
 void callSI (void);
-void callROI (void);
+void callROI (char *name);
 void callUAV (void);
 void callRCAVU (void);
 void callROAVU (void);
@@ -267,7 +268,7 @@ int main(int argc, char **argv)
       else if (commande=="poc") callPOC();
       else if (commande=="soca") callSOCA();
       else if (commande=="si") callSI();
-      else if (commande=="roi") callROI();
+      else if (commande=="roi") callROI(argv[1]);
       else if (commande=="uav") callUAV();
       else if (commande=="rcavu") callRCAVU();
       else if (commande=="roavu") callROAVU();
@@ -494,9 +495,9 @@ void callSI (void) {
        cout << "interaction non envoyee" << endl;
 }
 // registerObjectInstance
-void callROI (void) {
+void callROI (char *name) {
     try {
-        myFedere_Interactif->objInstID_numb = myFedere_Interactif->registerObjectInstance(myFedere_Interactif->Federation_InteractiveID, "numb");
+        myFedere_Interactif->objInstID_numb = myFedere_Interactif->registerObjectInstance(myFedere_Interactif->Federation_InteractiveID, name);
     } catch ( RTI::Exception &e ) {
         cerr << "RTI exception: " << e._name << " ["
         << (e._reason ? e._reason : "undefined") << "]." << endl;

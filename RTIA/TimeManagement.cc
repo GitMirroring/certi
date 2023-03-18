@@ -209,7 +209,7 @@ void TimeManagement::nextEventRequestAvailable(FederationTime heure_logique, Exc
     //    if (heure_logique < _heure_courante + _lookahead_courant)
     //       e = Exception::Type::InvalidFederationTime ;
 
-    if (e == Exception::Type::NO_EXCEPTION) {
+    if (e != Exception::Type::NO_EXCEPTION) {
         Debug(D, pdExcept) << "NextEventRequestAvailable refused, exception = " << static_cast<int>(e) << std::endl;
         return;
     }

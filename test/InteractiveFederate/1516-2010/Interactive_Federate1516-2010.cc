@@ -619,7 +619,7 @@ print_menu (void)
 	  cout << "jfe => join federation execution" << endl;
 	  cout << "rfe => resign federation execution" << endl;
 	  cout << "rfsp => Register Federation Synchronization Point" << endl;
-	  cout << "rfsp => Sunchronization Point Achieved\n\n" << endl;
+	  cout << "spa => Synchronization Point Achieved\n\n" << endl;
 	  break;
 
 	case 3:
