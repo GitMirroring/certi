@@ -1854,7 +1854,7 @@ bool RTI1516ambassador::queryLITS(rti1516e::LogicalTime& theTime) throw(rti1516e
 }
 
 // 8.19
-void RTI1516ambassador::modifyLookahead(rti1516e::LogicalTimeInterval const& /*theLookahead*/) throw(
+void RTI1516ambassador::modifyLookahead(rti1516e::LogicalTimeInterval const& theLookahead) throw(
     rti1516e::TimeRegulationIsNotEnabled,
     rti1516e::InvalidLookahead,
     rti1516e::InTimeAdvancingState,
@@ -1864,8 +1864,25 @@ void RTI1516ambassador::modifyLookahead(rti1516e::LogicalTimeInterval const& /*t
     rti1516e::NotConnected,
     rti1516e::RTIinternalError)
 {
-    /* TODO */
-    throw rti1516e::RTIinternalError(L"Not yet implemented");
+    
+    M_Modify_Lookahead req, rep;
+    
+    // Danger: The following lines are duplicated from enableTimeRegulation
+    // Probably a getValue is not specified or implemented for LogicalTimeInterval
+    union ud {
+        double dv;
+        uint64_t uv;
+    } value;
+#ifdef HOST_IS_BIG_ENDIAN
+    memcpy(&(value.uv), theLookahead.encode().data(), sizeof(double));
+#else
+    value.uv = CERTI_DECODE_DOUBLE_FROM_UINT64BE(theLookahead.encode().data());
+#endif
+    double lookAheadTime = value.dv;
+    
+    req.setLookahead(lookAheadTime);
+
+    p->executeService(&req, &rep);
 }
 
 // 8.20
@@ -1877,7 +1894,6 @@ void RTI1516ambassador::queryLookahead(rti1516e::LogicalTimeInterval& theInterva
     rti1516e::NotConnected,
     rti1516e::RTIinternalError)
 {
-    /* TODO */
     M_Query_Lookahead req, rep;
     
     p->executeService(&req, &rep);

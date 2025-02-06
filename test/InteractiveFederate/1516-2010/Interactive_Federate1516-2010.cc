@@ -34,6 +34,8 @@ bool
   timeRegulation = false;
 bool
   timeConstrained = false;
+bool
+  timeGranted = true;
 char federate_name[80];
 rti1516e::InteractionClassHandle MsgHandle;
 rti1516e::InteractionClassHandle MsgRHandle;
@@ -65,6 +67,8 @@ public:
 
   void
   callTICK ();
+  void
+  callWAIT ();
   void
   callGetObjClassHandle ();
   void
@@ -145,6 +149,8 @@ public:
   callQGALT ();
   void
   callQL ();
+  void
+  callML ();
   void
   callCIOT ();
 
@@ -337,7 +343,7 @@ public:
   timeRegulationEnabled (rti1516e::LogicalTime const &theTime)
   throw (rti1516e::FederateInternalError)
   {
-    wcout << endl << "callback timeRegulationEnabled pour l'instant " <<
+    wcout << endl << "callback timeRegulationEnabled for time " <<
       theTime.toString () << endl;
     timeRegulation = true;
   }
@@ -347,7 +353,7 @@ public:
   timeConstrainedEnabled (rti1516e::LogicalTime const &theTime)
   throw (rti1516e::FederateInternalError)
   {
-    wcout << endl << "callback timeRegulationConstrained pour l'instant " <<
+    wcout << endl << "callback timeRegulationConstrained for time " <<
       theTime.toString () << endl;
     timeConstrained = true;
   }
@@ -359,6 +365,7 @@ public:
   throw (rti1516e::FederateInternalError)
   {
     this->theTime = theTime;
+    timeGranted = true;
     wcout << endl << "t=" << theTime.toString () <<
       " : <----- timeAdvanceGrant(" << theTime.toString () << ")" << endl <<
       endl;
@@ -411,7 +418,7 @@ main (int argc, char **argv)
 
   if (argc != 2)
     {
-      cout << "Vous devez donner en parametre le nom du federe" << endl;
+      cout << "You must enter the name of the federate as a parameter." << endl;
       exit (1);
     }
   else
@@ -421,11 +428,11 @@ main (int argc, char **argv)
 
   while (1)
     {
-      cout << "Voulez-vous un preambule automatique [y/n]" << endl;
+      cout << "Do you want an automatic preamble? [y/n]" << endl;
       cin >> c;
       if (c == 'y' || c == 'n')
 	break;
-      cout << "Vous devez entrer 'y' ou 'n'" << endl;
+      cout << "You must enter 'y' or 'n'." << endl;
     }
 
   if (c == 'y')
@@ -465,7 +472,7 @@ main (int argc, char **argv)
   while (1)
     {
       i++;
-      cout << endl << "Choisissez une action : " << endl;
+      cout << endl << "Choose an action: " << endl;
       cin >> commande;
 
       if (commande == "q" || commande == "quit")
@@ -473,7 +480,9 @@ main (int argc, char **argv)
       else if (commande == "h" || commande == "help")
 	print_menu ();
       else if (commande == "t")
-	myInteractifFederate->callTICK ();	//*
+	myInteractifFederate->callTICK ();
+	  else if (commande == "w")
+	myInteractifFederate->callWAIT ();
       else if (commande == "getoch")
 	myInteractifFederate->callGetObjClassHandle ();
       else if (commande == "getocn")
@@ -555,13 +564,14 @@ main (int argc, char **argv)
 	myInteractifFederate->callQGALT ();
 	  else if (commande == "ql")
 	myInteractifFederate->callQL ();
+	  else if (commande == "ml")
+	myInteractifFederate->callML ();	
       //else if (commande=="nera") myInteractifFederate->callNERA();
       //else if (commande=="dad") myInteractifFederate->callDAD();
       //else if (commande=="qmnet") myInteractifFederate->callQMNET();
-      //else if (commande=="ml") myInteractifFederate->callML();
       //else if (commande=="ciot") myInteractifFederate->callCIOT();
       else
-	cout << " commande inconnue " << endl;
+	cout << " Unknown command. " << endl;
     }
   exit (1);
 }
@@ -574,8 +584,8 @@ print_menu (void)
   while (menu)
     {
       int choix;
-      cout << "\t0- Quitter" << endl;
-      cout << "\t1- Commandes utilitaires" << endl;
+      cout << "\t0- Quit" << endl;
+      cout << "\t1- Utility commands" << endl;
       cout << "\t2- Federation Management" << endl;
       cout << "\t3- Declaration Management" << endl;
       cout << "\t4- Object Management" << endl;
@@ -596,8 +606,9 @@ print_menu (void)
 	  break;
 
 	case 1:
-	  cout << "\t1- Commandes utilitaires\n" << endl;
+	  cout << "\t1- Utility commands\n" << endl;
 	  cout << "t       => Evoke Callback (tick)" << endl;
+	  cout << "w       => Wait (tick(s) or evokeCallback(s) util timeAdvanceGranted" << endl;
 	  cout << "getoch  => Get Object Class Handle" << endl;
 	  cout << "getocn  => Get Object Class Name" << endl;
 	  cout << "getah   => Get Attribute Handle" << endl;
@@ -653,11 +664,13 @@ print_menu (void)
 	  cout << "qlt => Query Logical Time" << endl;	
 	  cout << "qgalt => Query Geatest Available Logical Time" << endl;  
 	  cout << "ql => QueryLookahead" << endl;
+	  cout << "ml => ModifyLookahead" << endl;	 
+	  cout << "for tracing of null messages:  export RTIA_NULLMSG=DX" << endl;
 	  cout << ".. => ..." << endl;
 	  break;
 
 	default:
-	  cout << "\tEntrée invalide\n" << endl;
+	  cout << "\tInvalid entry.\n" << endl;
 	  break;
 
 
@@ -680,6 +693,24 @@ Federe_Interactif::callTICK ()
     toString () << " : -----> tick" << endl;
   rtiAmb->evokeCallback (0.1);
   //rtiAmb->evokeMultipleCallbacks(0.0, 1.0);
+}
+
+//waitTAG 
+void
+Federe_Interactif::callWAIT ()
+{
+  if (timeGranted == true)
+  {
+	cout << "You can wait for timeAdvanceGranted only in a time advancement phase" << endl;
+  }
+  else
+  {
+	cout << "waiting for TAG ..." << endl;
+    while (! timeGranted)
+    {
+      rtiAmb->evokeCallback (0.1);
+    }
+  }
 }
 
 //getObjectClassHandle
@@ -1157,7 +1188,7 @@ Federe_Interactif::callGetObjInstanceHandleName ()
   }
   catch (rti1516e::Exception & e)
   {
-    std::cout << "* Erreur" << std::endl;
+    std::cout << "* Error" << std::endl;
   } 
   
 }
@@ -1273,7 +1304,7 @@ Federe_Interactif::callDFE ()
 
 
   if (test == 0)
-    cout << "* Federation detruite\n" << endl;
+    cout << "* Federation destroyed\n" << endl;
   else if (test == 1)
     cout << "* No federation to destroy\n" << endl;
   else
@@ -1300,9 +1331,9 @@ Federe_Interactif::callJFE (char *name)
   }
 
   if (test)
-    std::cout << "* Federation rejointe\n" << std::endl;
+    std::cout << "* Federation joined\n" << std::endl;
   else
-    std::cout << "* Federation non rejointe\n" << std::endl;
+    std::cout << "* Federation not joined\n" << std::endl;
 
 }
 
@@ -1323,9 +1354,9 @@ Federe_Interactif::callRFE ()
   }
 
   if (test)
-    std::cout << "* federation quittee\n" << std::endl;
+    std::cout << "* Federation left (exited)\n" << std::endl;
   else
-    std::cout << "* federation non quittee\n" << std::endl;
+    std::cout << "* Federation not left (not exited)\n" << std::endl;
 
 }
 
@@ -1509,9 +1540,9 @@ Federe_Interactif::callPIC ()
   }
 
   if (test)
-    std::cout << "* interactions publiees\n" << std::endl;
+    std::cout << "* Interactions published\n" << std::endl;
   else
-    std::cout << "* interaction non publiee\n" << std::endl;
+    std::cout << "* Interaction not published\n" << std::endl;
 }
 
 // unpublishInteractionClass
@@ -1577,7 +1608,7 @@ Federe_Interactif::callSOCA ()
   if (test)
     std::cout << "* Object class attributes subscribed\n" << std::endl;
   else
-    std::cout << "* can't subscribe object class attributes\n" << std::endl;
+    std::cout << "* Can't subscribe object class attributes\n" << std::endl;
 }
 
 // unsubscribeObjectClass
@@ -1603,7 +1634,7 @@ Federe_Interactif::callUsubOC ()
   if (test)
     std::cout << "* Object class unsubscribed\n" << std::endl;
   else
-    std::cout << "* can't unsubscribe object class\n" << std::endl;
+    std::cout << "* Can't unsubscribe object class\n" << std::endl;
 }
 
 // unsubscribeObjectClassAttributes
@@ -1632,9 +1663,9 @@ Federe_Interactif::callUsubOCA ()
   }
 
   if (test)
-    std::cout << "* object class attributes unsubscribed\n" << std::endl;
+    std::cout << "* Object class attributes unsubscribed\n" << std::endl;
   else
-    std::cout << "* can't unsubscribe object class attributes\n" << std::endl;
+    std::cout << "* Can't unsubscribe object class attributes\n" << std::endl;
 }
 
 // subscribeInteractionClass
@@ -1665,9 +1696,9 @@ Federe_Interactif::callSIC ()
   }
 
   if (test)
-    std::cout << "* interactions souscrites\n" << std::endl;
+    std::cout << "* Interactions subscribed\n" << std::endl;
   else
-    std::cout << "* interaction non souscrite\n" << std::endl;
+    std::cout << "* Interaction not subscribed\n" << std::endl;
 }
 
 // unsubscribeInteractionClass
@@ -1693,7 +1724,7 @@ Federe_Interactif::callUsubIC ()
   if (test)
     std::cout << "* Interaction class unsubscribed\n" << std::endl;
   else
-    std::cout << "* can't unsubscribe interaction class\n" << std::endl;
+    std::cout << "* Can't unsubscribe interaction class\n" << std::endl;
 }
 
 /*************************************************************************************************
@@ -1720,7 +1751,7 @@ Federe_Interactif::callROI ()
       }
     else
       {
-	std::cout << "* can't register object instance\n" << std::endl;
+	std::cout << "* Can't register object instance\n" << std::endl;
       }
   }
   catch (rti1516e::Exception & e)
@@ -1739,7 +1770,7 @@ Federe_Interactif::callROI ()
       }
     else
       {
-	std::cout << "* can't register object instance\n" << std::endl;
+	std::cout << "* Can't register object instance\n" << std::endl;
       }
   }
   catch (rti1516e::Exception & e)
@@ -1777,7 +1808,7 @@ Federe_Interactif::callROIWN (char *name)
       }
     else
       {
-	std::cout << "* can't register object instance\n" << std::endl;
+	std::cout << "* Can't register object instance\n" << std::endl;
       }
   }
   catch (rti1516e::Exception & e)
@@ -1797,7 +1828,7 @@ Federe_Interactif::callROIWN (char *name)
       }
     else
       {
-	std::cout << "* can't register object instance\n" << std::endl;
+	std::cout << "* Can't register object instance\n" << std::endl;
       }
   }
   catch (rti1516e::Exception & e)
@@ -1823,7 +1854,7 @@ Federe_Interactif::callUAV ()
   //rti1516e::VariableLengthData varData (testString.c_str (),
   //                                   testString.size () + 1);
 
-  wcout << "Donner la valeur de la donnee (double) : ";
+  wcout << "Provide data value (double): ";
   cin >> d;
   HLAfloat64LE hlaFloat64LE(d);
   rti1516e::VariableLengthData varData = hlaFloat64LE.encode();
@@ -1832,11 +1863,11 @@ Federe_Interactif::callUAV ()
 
   while (1)
     {
-      cout << "Avec gestion du temps ?[y/n]" << endl;
+      cout << "With time management? [y/n]" << endl;
       cin >> choix;
       if (choix == 'y' || choix == 'n')
 	break;
-      cout << "Vous devez entrer 'y' ou 'n'" << endl;
+      cout << "You must enter 'y' or 'n'" << endl;
     }
 
   if (choix == 'y')
@@ -1845,7 +1876,7 @@ Federe_Interactif::callUAV ()
       try
       {
 	wcout << endl << "t=" << tps->toString () <<
-	  " : Donner la valeur de l'estampille voulue : ";
+	  " : Please enter the desired timestamp value: ";
 	cin >> t;
 	RTI1516fedTime fedTime (t);
 
@@ -1861,7 +1892,7 @@ Federe_Interactif::callUAV ()
       }
       catch (rti1516e::Exception & e)
       {
-	std::cout << "* error\n" << std::endl;
+	std::cout << "* Error\n" << std::endl;
       }
     }
 
@@ -1879,7 +1910,7 @@ Federe_Interactif::callUAV ()
       }
       catch (rti1516e::Exception & e)
       {
-	std::cout << "* error\n" << std::endl;
+	std::cout << "* Error\n" << std::endl;
       }
     }
 }
@@ -1908,17 +1939,17 @@ Federe_Interactif::callSI ()
 
   while (1)
     {
-      cout << "Avec gestion du temps ?[y/n]" << endl;
+      cout << "With time management?[y/n]" << endl;
       cin >> choix;
       if (choix == 'y' || choix == 'n')
 	break;
-      cout << "Vous devez entrer 'y' ou 'n'" << endl;
+      cout << "You must enter 'y' or 'n'." << endl;
     }
 
   if (choix == 'y')		//SI avec estampille temporelle
     {
       wcout << endl << "t=" << tps->toString () <<
-	" : Donner la valeur de l'estampille voulue : ";
+	" : Please enter the desired timestamp value: ";
       cin >> d;
 
       RTI1516fedTime fedTime (d);
@@ -1938,9 +1969,9 @@ Federe_Interactif::callSI ()
       }
 
       if (test)
-	cout << "* interaction envoyee (estampillee " << d << ")\n" << endl;
+	cout << "* Interaction sent (timestamp " << d << ")\n" << endl;
       else
-	cout << "* interaction non envoyee\n" << endl;
+	cout << "* Interaction not sent\n" << endl;
 
     }
 
@@ -1962,9 +1993,9 @@ Federe_Interactif::callSI ()
       }
 
       if (test)
-	cout << "* interaction envoyee\n " << endl;
+	cout << "* Interaction sent\n " << endl;
       else
-	cout << "* interaction non envoyee\n" << endl;
+	cout << "* Interaction not sent\n" << endl;
     }
 
 }
@@ -1984,13 +2015,13 @@ Federe_Interactif::callETR ()
   }
   catch (rti1516e::Exception & e)
   {
-    cout << "erreur" << endl;
+    cout << "Error" << endl;
   }
   while (!timeRegulation)
     {
       rtiAmb->evokeCallback (0.1);
     }
-  cout << "* federe regulateur\n" << endl;
+  cout << "* Federate regulator\n" << endl;
 }
 
 // enableTimeConstrained
@@ -2004,14 +2035,14 @@ Federe_Interactif::callETC ()
   }
   catch (rti1516e::Exception & e)
   {
-    cout << "erreur" << endl;
+    cout << "Error" << endl;
   }
   while (!timeConstrained)
     {
       rtiAmb->evokeCallback (0.1);
 
     }
-  cout << "* federe contraint\n" << endl;
+  cout << "* Federate constrained\n" << endl;
 }
 
 // timeAdvanceRequest
@@ -2021,7 +2052,7 @@ Federe_Interactif::callTAR ()
   float d;
   bool test = true;
   wcout << endl << "t=" << theTime.toString () <<
-    " : Donner la date a laquelle vous souhaitez avancer : ";
+    " : Please enter the date to which you wish to advance: ";
   cin >> d;
   RTI1516fedTime fedTime (d);
   try
@@ -2034,10 +2065,13 @@ Federe_Interactif::callTAR ()
   }
 
   if (test)
+  {
     wcout << endl << "t=" << tps->toString () << " timeAdvanceRequest(" << d
       << ")" << endl;
+    timeGranted = false;
+  }
   else
-    cout << "timeAdvanceRequest a echoue" << endl;
+    cout << "timeAdvanceRequest failed" << endl;
 }
 
 /*// timeAdvanceRequestAvailable
@@ -2066,7 +2100,7 @@ Federe_Interactif::callNMR (void)
   float d;
   bool test = true;
   wcout << endl << "t=" << tps->
-    toString () << " : Donner la date a laquelle vous souhaitez avancer : ";
+    toString () << " : Please enter the date to which you wish to advance: ";
   cin >> d;
   RTI1516fedTime fedTime (d);
 
@@ -2079,10 +2113,13 @@ Federe_Interactif::callNMR (void)
     test = false;
   }
   if (test)
+  {
     wcout << endl << "t=" << tps->
       toString () << " nextMessageRequest(" << d << ")" << endl;
+    timeGranted = false;
+  }
   else
-    wcout << "nextMessageRequest a echoue" << endl;
+    wcout << "nextMessageRequest failed" << endl;
 }
 
 /*// nextEventRequestAvailable
@@ -2140,7 +2177,7 @@ void callDAD (void)
        cout << "disableAsynchronousDelivery has failed" << endl;
 }*/
 
-// queryLogivalTime
+// queryLogicalTime
 void
 Federe_Interactif::callQLT (void)
 {
@@ -2196,25 +2233,27 @@ void callQMNET (void)
        cout << "queryMinNextEventTime has failed" << endl;
 }*/
 
-/*// modifyLookahead
-void callML (void)
+// modifyLookahead
+void 
+Federe_Interactif::callML (void)
 {
     float d;
     int test = 1;
-    cout << endl << "t=" << temps->getTime() << " : Donner la valeur du lookahead voulu : ";
+    wcout << endl << "t=" << tps->toString() << " : Give the value ot the new lookahead: ";
     cin >> d;
+    RTI1516fedTimeInterval fedTime (d);  
     try {
-       myFedere_Interactif->modifyLookahead( *(new RTIfedTime(d)) );
+      rtiAmb->modifyLookahead(fedTime);
     }
     catch (rti1516e::Exception& e) {
         test = 0;
-        cout << "catch " << e._name << " reason " << e._reason << endl;
+        std::wcerr << L"* Error : " << e.what () << std::endl;
     }
     if (test)
-       cout << endl << "t=" << temps->getTime() << " modifyLookahead(" << d << " )" << endl;
+       wcout << endl << "t=" << tps->toString() << " modifyLookahead(" << d << ")" << endl;
     else
        cout << "modifyLookahead has failed" << endl;
-}*/
+}
 
 // queryLookahead
 void
